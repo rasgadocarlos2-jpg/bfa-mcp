@@ -1,0 +1,178 @@
+# bfa-mcp
+
+[![MCP](https://img.shields.io/badge/MCP-compatible-5A67D8?logo=anthropic&logoColor=white)](https://modelcontextprotocol.io)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Status](https://img.shields.io/badge/status-scaffold-orange)]()
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![bfa-mcp MCP server](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp/badges/score.svg)](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp)
+
+Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Angola (BFA)** — 2º maior banco de Angola em lucros (2024), ~3 milhões de clientes, 194 balcões nacionais.
+
+> ⚠ **AVISO DE SEGURANÇA**
+>
+> Este servidor **não executa operações bancárias reais**. Toda a interacção é **simulação** baseada em informação pública do BFA (preçário v71, BFA Net, BFA App 2.0). Dinheiro, cartões e contas reais nunca são tocados. Para operações reais, usar os canais oficiais do BFA: [BFA Net](https://www.bfanet.ao) ou BFA App 2.0.
+>
+> Este repositório é **não-oficial** e um convite aberto ao BFA para colaboração.
+
+## O que está feito
+
+**21 ferramentas MCP** cobrindo os produtos públicos BFA, separadas por domínio:
+
+### Contas & Saldos
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_accounts` | Lista contas particulares ou empresas (ordem, USD, subcontas) |
+| `bfa_account_balance` | Saldo e disponível por IBAN |
+| `bfa_account_statement` | Extracto dos últimos N dias (até 50 movimentos) |
+
+### Transferências (simulação apenas)
+| Ferramenta | Função |
+|---|---|
+| `bfa_transfer_internal` | Entre contas BFA (grátis) |
+| `bfa_transfer_external` | Para outro banco em Kz (1.500 Kz comissão) |
+| `bfa_transfer_kwik` | KWiK instantânea (500 Kz) |
+| `bfa_transfer_international` | SWIFT em USD (15.000 Kz) — nota sobre correspondência Citibank |
+| `bfa_list_simulated_transfers` | Histórico de simulações |
+
+### Cartões
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_cards` | Multicaixa Bluecard, VISA Classic, VISA Gold com limites |
+| `bfa_card_details` | Detalhes, limites, validade, estado |
+
+### Multicaixa / Pagamentos
+| Ferramenta | Função |
+|---|---|
+| `bfa_cardless_withdrawal` | Código para levantamento sem cartão (função BFA App) |
+| `bfa_pay_service` | Pagar por referência MC (EDEL, ENDE, AGT, INSS, TV Cabo, Unitel) |
+| `bfa_list_payment_services` | Códigos de serviços pagáveis |
+| `bfa_mobile_recharge` | Carregamento Unitel / Africell / Movicel |
+
+### Câmbio
+| Ferramenta | Função |
+|---|---|
+| `bfa_fx_rates` | Cotações USD/EUR/ZAR/GBP vs AOA |
+| `bfa_fx_simulate` | Simula conversão cambial |
+
+### Preçário
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_fees` | Comissões do preçário v71 (em vigor desde 29-05-2026) |
+
+### Rede
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_branches` | Balcões por região, com filtro Private Banking |
+
+### Empresas (BFA Net Empresas)
+| Ferramenta | Função |
+|---|---|
+| `bfa_prepare_salary_batch` | Preparar lote de salários a partir de JSON |
+| `bfa_list_salary_batches` | Lotes simulados |
+
+## Casos de uso
+
+> "qual o meu saldo nas contas BFA?"
+>
+> "simula uma transferência KWiK de 50.000 Kz para o 923 000 000"
+>
+> "quais as cotações USD/AOA hoje no BFA?"
+>
+> "mostra todas as comissões de transferência do preçário"
+>
+> "qual o balcão BFA mais próximo de Benguela com Private Banking?"
+>
+> "prepara lote de salários de 15 funcionários a partir da minha conta empresa"
+>
+> "simula pagamento da factura ENDE com referência X por 85.000 Kz"
+
+## Porquê este projecto
+
+Hoje, operar com o BFA fora da app oficial significa:
+- Login manual na BFA Net para cada consulta
+- Transferências em interface web com múltiplos passos
+- Sem forma programática de automatizar extractos ou lotes
+
+Com um MCP ligado à API oficial, qualquer assistente (Claude, ChatGPT, Cursor) passaria a executar estas operações em linguagem natural, com todos os controlos de segurança do banco (OAuth 2.0, confirmação forte, limites diários).
+
+Angola ainda não tem Open Banking regulado (ao contrário da UE com PSD2). Zero bancos angolanos têm portal de developers público. Este repositório é a prova de conceito de que o cliente angolano **quer** e **beneficia** destas integrações.
+
+## Para o BFA
+
+Convite aberto à equipa BFA (Transformação Digital, Open Banking, Parcerias):
+
+1. **Scaffold já pronto** — contratos das ferramentas estáveis, falta só ligar à API oficial.
+2. **Zero custo** para o banco. Open source, sob a marca BFA.
+3. **Posicionamento de mercado** — primeiro banco angolano com MCP oficial, primeiro de África. Complementa a parceria Citibank (único banco angolano com correspondência norte-americana directa).
+4. **Modelo:** parceria com badge "BFA Oficial" no repositório + co-autoria. Nenhuma dependência financeira.
+
+Contactos:
+- **Email:** rasgadocarlos2@gmail.com
+- **LinkedIn:** [carlos-rasgado-a97428389](https://www.linkedin.com/in/carlos-rasgado-a97428389/)
+
+Referência de projecto anterior: [angomart-mcp](https://github.com/rasgadocarlos2-jpg/angomart-mcp) e [tupuca-mcp](https://github.com/rasgadocarlos2-jpg/tupuca-mcp).
+
+## Instalação (modo mock)
+
+```bash
+git clone https://github.com/rasgadocarlos2-jpg/bfa-mcp.git
+cd bfa-mcp
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e .
+```
+
+Configuração para Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "bfa": {
+      "command": "python",
+      "args": ["/caminho/completo/para/bfa-mcp/server.py"]
+    }
+  }
+}
+```
+
+## Modos
+
+| Modo | Env vars | O que faz |
+|---|---|---|
+| **MOCK** (default) | `BFA_MODE=mock` | Dados baseados em informação pública do BFA. Útil para dev/demo. Nunca toca em sistemas reais. |
+| **OFFICIAL** | `BFA_MODE=official` + `BFA_CLIENT_ID` + `BFA_CLIENT_SECRET` | Pendente. Requer autorização BFA. |
+
+## Segurança por design
+
+- **Nunca** executa operações irreversíveis sem confirmação explícita
+- **Nunca** armazena credenciais reais
+- Todas as transferências / levantamentos / lotes salariais produzem registo marcado `SIMULATED_ONLY`
+- Audit log local em `~/.bfa-mcp/state.json` para rastreamento
+- Preparado para OAuth 2.0 + PKCE, idempotency keys, rate limits e scope separation quando ligar à API real
+
+## Roadmap
+
+- [x] Scaffold com 21 tools + modo mock
+- [x] Separação particulares / empresas
+- [x] Simulação de transferências, pagamentos, levantamentos sem cartão, carregamentos
+- [x] Preçário v71 integrado
+- [ ] Autorização oficial do BFA
+- [ ] Implementação real em `bfa_client.py` (OAuth 2.0 + sandbox)
+- [ ] Multi-factor authentication flow (Multicaixa confirmation codes)
+- [ ] Webhooks para notificações de movimentos
+- [ ] Suporte a BFA Net Empresas completo (gestão de utilizadores, perfis de assinatura)
+- [ ] Testes de integração contra sandbox oficial quando disponível
+
+## Fontes públicas usadas
+
+- [Site BFA](https://bfa.ao)
+- [Preçário particulares v71 (PDF, 29-05-2026)](https://www.bfa.ao/media/8543/bfa-precario_clientes-particulares-e-outros-clientes.pdf)
+- [Relatório e Contas 2024](https://www.bfa.ao/media/7049/rc-2024.pdf) e [2025](https://bfa.ao/media/8372/bfa-rc-2025.pdf)
+- [Apresentação institucional](https://bfa.ao/media/7682/apresentacao-bfa.pdf)
+- [Comunicado parceria Citibank 2026](https://www.bfa.ao/media/8919/comunicado-parceria-estrategica-bfa-e-citibank.pdf)
+- [Política privacidade BFA Net Empresas](https://bfa.ao/media/7012/pol-privacidade-bfa-net-empresas.pdf)
+- [BFA App 2.0 na App Store](https://apps.apple.com/us/app/id1590186393)
+
+## Licença
+
+MIT. **Não-oficial**. Independente do BFA até haver colaboração formal. Vê [LICENSE](LICENSE).
