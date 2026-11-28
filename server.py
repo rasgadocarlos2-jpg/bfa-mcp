@@ -31,6 +31,7 @@ from bfa_client import (
     CLIENT_MODE,
 )
 import storage
+import products as prod
 
 mcp = FastMCP("bfa")
 
@@ -396,6 +397,264 @@ async def bfa_list_salary_batches(limit: int = 10) -> str:
     lines = [f"Lotes de salários ({len(batches)}):"]
     for b in batches:
         lines.append(f"- [{b['id']}] {b['count']} func. | {_fmt_kz(b['total_kz'])} | {b['from_iban']}")
+    return "\n".join(_prefix(lines))
+
+
+# =====================================================================
+# POUPANÇA
+# =====================================================================
+
+@mcp.tool()
+async def bfa_list_savings_products() -> str:
+    """Catálogo de contas poupança BFA (Clássica, Infantil, USD) com taxas e requisitos."""
+    lines = [f"Poupanças BFA ({len(prod.SAVINGS_PRODUCTS)}):"]
+    for p in prod.SAVINGS_PRODUCTS:
+        lines.append(f"- [{p['code']}] {p['name']} | {p['annual_rate_pct']}%/ano | min {p['min_amount']:,.0f} {p['currency']} | cap. {p['capitalization']}")
+        lines.append(f"    {p['description']}")
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_simulate_savings_growth(initial_amount: float, monthly_contribution: float,
+                                      months: int, product_code: str = "POUP_AOA_CLASSICA") -> str:
+    """Projecta crescimento de poupança com juros compostos mensais + contribuições mensais."""
+    r = prod.simulate_savings_growth(initial_amount, monthly_contribution, months, product_code)
+    lines = [
+        f"Simulação Poupança — {r['product']}",
+        f"- Inicial: {r['initial']:,.2f} {r['currency']}",
+        f"- Contribuição mensal: {r['monthly_contribution']:,.2f} {r['currency']}",
+        f"- Prazo: {r['months']} meses",
+        f"- Taxa: {r['effective_annual_rate_pct']}%/ano",
+        f"- Total contribuído: {r['total_contributed']:,.2f} {r['currency']}",
+        f"- Juros ganhos: {r['interest_earned']:,.2f} {r['currency']}",
+        f"- SALDO FINAL: {r['final_balance']:,.2f} {r['currency']}",
+    ]
+    return "\n".join(_prefix(lines))
+
+
+# =====================================================================
+# DEPÓSITOS A PRAZO
+# =====================================================================
+
+@mcp.tool()
+async def bfa_list_term_deposits() -> str:
+    """Catálogo de DPs BFA (90 / 180 / 365 dias, Kz e USD) com taxas."""
+    lines = [f"Depósitos a Prazo BFA ({len(prod.TERM_DEPOSIT_PRODUCTS)}):"]
+    for p in prod.TERM_DEPOSIT_PRODUCTS:
+        lines.append(f"- [{p['code']}] {p['name']} | {p['annual_rate_pct']}%/ano | {p['term_days']} dias | min {p['min_amount']:,.0f} {p['currency']}")
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_simulate_term_deposit(amount: float, product_code: str,
+                                    early_withdraw_days: Optional[int] = None) -> str:
+    """Simula um DP: juros no vencimento + penalização em caso de levantamento antecipado."""
+    r = prod.simulate_term_deposit(amount, product_code, early_withdraw_days)
+    lines = [
+        f"Simulação DP — {r['product']}",
+        f"- Depositado: {r['amount_deposited']:,.2f} {r['currency']}",
+        f"- Prazo: {r['term_days']} dias a {r['annual_rate_pct']}%/ano",
+        f"- Juros brutos: {r['gross_interest']:,.2f} {r['currency']}",
+        f"- IAC (imposto): {r['iac_tax']:,.2f} {r['currency']}",
+        f"- Juros líquidos: {r['net_interest_at_maturity']:,.2f} {r['currency']}",
+        f"- TOTAL no vencimento: {r['total_at_maturity']:,.2f} {r['currency']}",
+    ]
+    if "early_withdraw" in r:
+        ew = r["early_withdraw"]
+        lines.extend([
+            "",
+            f"Se levantares aos {ew['days']} dias:",
+            f"- Juros parciais: {ew['gross_interest_partial']:,.2f}",
+            f"- Penalização: -{ew['penalty']:,.2f}",
+            f"- Devolvido: {ew['total_returned']:,.2f} {r['currency']}",
+        ])
+    return "\n".join(_prefix(lines))
+
+
+# =====================================================================
+# CRÉDITO
+# =====================================================================
+
+@mcp.tool()
+async def bfa_list_credit_products() -> str:
+    """Catálogo de créditos BFA (Pessoal, Auto, Habitação, Consumo, Tesouraria Empresas)."""
+    lines = [f"Créditos BFA ({len(prod.CREDIT_PRODUCTS)}):"]
+    for p in prod.CREDIT_PRODUCTS:
+        lines.append(f"- [{p['code']}] {p['name']}")
+        lines.append(f"    Fim: {p['purpose']}")
+        lines.append(f"    {p['min_amount']:,.0f} a {p['max_amount']:,.0f} Kz | {p['min_term_months']}-{p['max_term_months']} meses | {p['annual_rate_pct']}%/ano (TAEG {p['taeg_pct']}%)")
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_simulate_loan(amount: float, months: int, product_code: str) -> str:
+    """Simula crédito com prestação constante. Devolve prestação mensal, juros totais, TAEG."""
+    r = prod.simulate_loan(amount, months, product_code)
+    lines = [
+        f"Simulação Crédito — {r['product']}",
+        f"- Capital: {r['amount_borrowed']:,.2f} Kz",
+        f"- Prazo: {r['months']} meses",
+        f"- Taxa: {r['annual_rate_pct']}%/ano | TAEG: {r['taeg_pct']}%",
+        f"- PRESTAÇÃO MENSAL: {r['monthly_payment']:,.2f} Kz",
+        f"- Comissão de abertura: {r['opening_fee']:,.2f} Kz",
+        f"- Juros totais ao longo do prazo: {r['total_interest']:,.2f} Kz",
+        f"- Custo total: {r['total_cost']:,.2f} Kz",
+        "",
+        "Requisitos:",
+    ] + [f"  - {req}" for req in r["requirements"]]
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_amortization_schedule(amount: float, months: int, product_code: str,
+                                    show_months: int = 12) -> str:
+    """Tabela de amortização detalhada (capital vs juros em cada prestação)."""
+    r = prod.amortization_schedule(amount, months, product_code, show_months)
+    lines = [
+        f"Tabela de amortização — {r['product']}",
+        f"Prestação mensal: {r['monthly_payment']:,.2f} Kz",
+        "",
+        f"{'Mês':>4} | {'Prestação':>14} | {'Juros':>14} | {'Capital':>14} | {'Saldo após':>16}",
+        "-" * 70,
+    ]
+    for row in r["schedule"]:
+        lines.append(f"{row['month']:>4} | {row['payment']:>14,.2f} | {row['interest']:>14,.2f} | {row['principal']:>14,.2f} | {row['balance_after']:>16,.2f}")
+    lines.append("")
+    lines.append(r["note"])
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_credit_eligibility(monthly_income_kz: float, existing_monthly_debts_kz: float,
+                                 requested_amount_kz: float, product_code: str) -> str:
+    """Avaliação indicativa de elegibilidade para crédito (taxa esforço 35%)."""
+    r = prod.credit_eligibility(monthly_income_kz, existing_monthly_debts_kz, requested_amount_kz, product_code)
+    status = "ELEGÍVEL (indicativo)" if r["eligible_indicative"] else "NÃO ELEGÍVEL (indicativo)"
+    lines = [
+        f"Avaliação — {r['product']}",
+        f"- Rendimento mensal: {r['monthly_income']:,.2f} Kz",
+        f"- Dívidas mensais actuais: {r['existing_debts']:,.2f} Kz",
+        f"- Capacidade máxima de endividamento ({r['max_effort_pct']}%): {r['max_debt_capacity_kz']:,.2f} Kz",
+        f"- Capacidade disponível: {r['available_capacity_kz']:,.2f} Kz",
+        f"- Prestação mínima no prazo máximo p/ {r['requested_amount']:,.0f} Kz: {r['min_monthly_needed_max_term']:,.2f} Kz",
+        f"- RESULTADO: {status}",
+        "",
+        r["note"],
+    ]
+    return "\n".join(_prefix(lines))
+
+
+# =====================================================================
+# TÍTULOS / INVESTIMENTO
+# =====================================================================
+
+@mcp.tool()
+async def bfa_list_securities() -> str:
+    """Catálogo de títulos disponíveis (BT, OT em Kz e USD, Unidades de Participação BFA)."""
+    lines = [f"Títulos / Investimento BFA ({len(prod.SECURITIES_PRODUCTS)}):"]
+    for p in prod.SECURITIES_PRODUCTS:
+        term = f"{p['term_days']} dias" if p.get("term_days") else "sem prazo"
+        lines.append(f"- [{p['code']}] {p['name']} | yield {p['indicative_yield_pct']}% | {term} | min {p['min_amount']:,.0f} {p['currency']} | risco: {p['risk']}")
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_simulate_bond_investment(amount: float, product_code: str) -> str:
+    """Simula investimento em BT, OT ou UP. Projecta rendimento no vencimento."""
+    r = prod.simulate_bond_investment(amount, product_code)
+    lines = [
+        f"Simulação Investimento — {r['product']}",
+        f"- Investido: {r['amount_invested']:,.2f} {r['currency']}",
+        f"- Prazo: {r['term_days']} dias",
+        f"- Yield indicativo: {r['indicative_yield_pct']}%/ano",
+        f"- Rendimento projectado: {r['projected_return']:,.2f} {r['currency']}",
+        f"- VALOR FINAL: {r['projected_final_value']:,.2f} {r['currency']}",
+        f"- Risco: {r['risk']}",
+        "",
+        r["iac_note"],
+    ]
+    return "\n".join(_prefix(lines))
+
+
+# =====================================================================
+# EXPLICADORES / RECOMENDAÇÃO
+# =====================================================================
+
+@mcp.tool()
+async def bfa_explain_product(product_code: str) -> str:
+    """Explicação pedagógica de qualquer produto BFA (poupança, DP, crédito, título)."""
+    r = prod.explain_product(product_code)
+    p = r["product"]
+    lines = [
+        f"Produto: {p.get('name')}  [{product_code}]",
+        "",
+        "COMO FUNCIONA:",
+        f"  {r['simple_explanation']}",
+        "",
+        "QUANDO USAR:",
+    ] + [f"  - {w}" for w in r["when_to_use"]]
+    if r["alternatives"]:
+        lines.append("")
+        lines.append("ALTERNATIVAS A CONSIDERAR:")
+        for alt in r["alternatives"]:
+            lines.append(f"  - {alt}")
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_recommend_product(goal: str, amount_kz: float, horizon_months: int,
+                                risk_tolerance: str = "medio") -> str:
+    """Recomenda produto por objectivo: 'poupar','investir','financiar'. Risk: baixo/medio/alto."""
+    r = prod.recommend_product(goal, amount_kz, horizon_months, risk_tolerance)
+    lines = [
+        f"Recomendação BFA",
+        f"- Objectivo: {r['goal']}",
+        f"- Montante: {r['amount']:,.2f} Kz",
+        f"- Horizonte: {r['horizon_months']} meses",
+        f"- Tolerância ao risco: {r['risk_tolerance']}",
+        "",
+        "PRODUTOS SUGERIDOS:",
+    ]
+    for rec in r["recommendations"]:
+        lines.append(f"  - [{rec['code']}] {rec['reason']}")
+    lines.append("")
+    lines.append(r["note"])
+    return "\n".join(_prefix(lines))
+
+
+@mcp.tool()
+async def bfa_compare_products(product_code_a: str, product_code_b: str) -> str:
+    """Compara dois produtos BFA lado-a-lado (taxas, montantes, prazos, divisa)."""
+    r = prod.compare_products(product_code_a, product_code_b)
+    a, b = r["product_a"], r["product_b"]
+    qd = r["quick_diff"]
+    lines = [
+        f"Comparação: {a['data'].get('name')} vs {b['data'].get('name')}",
+        "",
+        f"{'Métrica':<25} | {'A':<25} | {'B':<25}",
+        "-" * 80,
+        f"{'Taxa (% ano)':<25} | {str(qd['rate_a']):<25} | {str(qd['rate_b']):<25}",
+        f"{'Montante mínimo':<25} | {str(qd['min_amount_a']):<25} | {str(qd['min_amount_b']):<25}",
+        f"{'Divisa':<25} | {str(qd['currency_a']):<25} | {str(qd['currency_b']):<25}",
+    ]
+    return "\n".join(_prefix(lines))
+
+
+# =====================================================================
+# CONTEXTO MACRO
+# =====================================================================
+
+@mcp.tool()
+async def bfa_macro_context() -> str:
+    """Taxa BNA actual + inflação (indicativos) para contextualizar decisões."""
+    lines = [
+        "Contexto macro Angola (indicativo):",
+        f"- Taxa básica BNA: {prod.TAXA_BNA_PCT}%",
+        f"- Inflação anual: {prod.INFLACAO_ANUAL_PCT}%",
+        "",
+        "Nota: DP ou poupança abaixo da inflação implicam perda de poder de compra em termos reais.",
+        f"      Com inflação de {prod.INFLACAO_ANUAL_PCT}%, só produtos a >= {prod.INFLACAO_ANUAL_PCT}% protegem contra isso.",
+    ]
     return "\n".join(_prefix(lines))
 
 

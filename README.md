@@ -16,7 +16,7 @@ Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Ang
 
 ## O que está feito
 
-**21 ferramentas MCP** cobrindo os produtos públicos BFA, separadas por domínio:
+**36 ferramentas MCP** cobrindo os produtos públicos BFA + **simuladores e explicadores** de produtos de poupança, DP, crédito e títulos, separadas por domínio:
 
 ### Contas & Saldos
 | Ferramenta | Função |
@@ -70,6 +70,40 @@ Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Ang
 | `bfa_prepare_salary_batch` | Preparar lote de salários a partir de JSON |
 | `bfa_list_salary_batches` | Lotes simulados |
 
+### Poupança
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_savings_products` | Poupança Clássica, Infantil, USD com taxas |
+| `bfa_simulate_savings_growth` | Juros compostos + contribuições mensais |
+
+### Depósitos a Prazo
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_term_deposits` | DP 90/180/365 dias, Kz e USD |
+| `bfa_simulate_term_deposit` | Juros no vencimento + penalização antecipada + IAC |
+
+### Crédito
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_credit_products` | Pessoal, Auto, Habitação, Consumo, Tesouraria Empresas |
+| `bfa_simulate_loan` | Prestação mensal, juros totais, TAEG, comissões |
+| `bfa_amortization_schedule` | Tabela capital/juros mês a mês |
+| `bfa_credit_eligibility` | Avaliação indicativa (taxa esforço 35%) |
+
+### Títulos / Investimento
+| Ferramenta | Função |
+|---|---|
+| `bfa_list_securities` | BT, OT em Kz e USD, Unidades de Participação BFA |
+| `bfa_simulate_bond_investment` | Rendimento projectado no vencimento |
+
+### Explicador / Recomendação
+| Ferramenta | Função |
+|---|---|
+| `bfa_explain_product` | Explicação pedagógica + quando usar + alternativas |
+| `bfa_recommend_product` | Sugere produto por objectivo + horizonte + risco |
+| `bfa_compare_products` | Comparação lado-a-lado de 2 produtos |
+| `bfa_macro_context` | Taxa BNA + inflação para contextualizar decisões |
+
 ## Casos de uso
 
 > "qual o meu saldo nas contas BFA?"
@@ -85,6 +119,20 @@ Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Ang
 > "prepara lote de salários de 15 funcionários a partir da minha conta empresa"
 >
 > "simula pagamento da factura ENDE com referência X por 85.000 Kz"
+>
+> "se eu puser 2.000.000 Kz num DP a 1 ano, quanto rendo?"
+>
+> "qual a prestação de crédito habitação para 25M Kz a 20 anos?"
+>
+> "simula poupança: 50.000 iniciais + 30.000/mês durante 24 meses"
+>
+> "explica-me o que é uma Obrigação do Tesouro a 2 anos"
+>
+> "sou elegível para crédito pessoal de 2M Kz se ganho 450.000 e devo 80.000?"
+>
+> "recomenda produto para investir 5M Kz a 12 meses com risco médio"
+>
+> "compara DP_AOA_365 com OT_AOA_2Y"
 
 ## Porquê este projecto
 
@@ -152,7 +200,7 @@ Configuração para Claude Desktop (`claude_desktop_config.json`):
 
 ## Roadmap
 
-- [x] Scaffold com 21 tools + modo mock
+- [x] Scaffold com 36 tools + modo mock
 - [x] Separação particulares / empresas
 - [x] Simulação de transferências, pagamentos, levantamentos sem cartão, carregamentos
 - [x] Preçário v71 integrado
