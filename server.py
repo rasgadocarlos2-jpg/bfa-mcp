@@ -18,20 +18,25 @@ Contacto: rasgadocarlos2@gmail.com
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from mcp.server.fastmcp import FastMCP
 
-from bfa_client import (
-    list_accounts, account_balance, account_statement,
-    list_cards, card_details,
-    fx_rates, fx_simulate,
-    list_fees, list_payment_services,
-    list_branches, mobile_operators,
-    CLIENT_MODE,
-)
-import storage
 import products as prod
+import storage
+from bfa_client import (
+    CLIENT_MODE,
+    account_balance,
+    account_statement,
+    card_details,
+    fx_rates,
+    fx_simulate,
+    list_accounts,
+    list_branches,
+    list_cards,
+    list_fees,
+    list_payment_services,
+    mobile_operators,
+)
 
 mcp = FastMCP("bfa")
 
@@ -160,7 +165,7 @@ async def bfa_transfer_kwik(from_iban: str, to_phone_or_iban: str, amount: float
         f"- Para: {to_phone_or_iban}",
         f"- Montante: {_fmt_kz(amount)}",
         f"- Comissão: {_fmt_kz(sim['fee_kz'])}",
-        f"- ETA: instantânea",
+        "- ETA: instantânea",
         f"- AVISO: {sim['note']}",
     ]
     return "\n".join(_prefix(lines))
@@ -179,7 +184,7 @@ async def bfa_transfer_international(from_iban: str, to_swift: str, to_iban_or_a
         f"- Beneficiário: {beneficiary}",
         f"- Montante: {amount_usd:.2f} USD",
         f"- Comissão BFA: {_fmt_kz(sim['fee_kz'])}",
-        f"- Nota: parceria Citibank (único banco angolano com correspondência directa) pode reduzir intermediários.",
+        "- Nota: parceria Citibank (único banco angolano com correspondência directa) pode reduzir intermediários.",
         f"- AVISO: {sim['note']}",
     ]
     return "\n".join(_prefix(lines))
@@ -241,7 +246,7 @@ async def bfa_cardless_withdrawal(amount_kz: float, from_iban: str) -> str:
         f"- Código: {item['code']} (expira em {item['expires_in_min']} min)",
         f"- Montante: {_fmt_kz(amount_kz)}",
         f"- Conta de débito: {from_iban}",
-        f"- Como usar (regra Multicaixa): num ATM, Serviços > Levantamento sem cartão > inserir código.",
+        "- Como usar (regra Multicaixa): num ATM, Serviços > Levantamento sem cartão > inserir código.",
         f"- AVISO: {item['note']}",
     ]
     return "\n".join(_prefix(lines))
@@ -299,7 +304,7 @@ async def bfa_mobile_recharge(phone_number: str, operator: str, amount_kz: float
 # =====================================================================
 
 @mcp.tool()
-async def bfa_fx_rates(pair: Optional[str] = None) -> str:
+async def bfa_fx_rates(pair: str | None = None) -> str:
     """Cotações BFA de divisas (USD/AOA, EUR/AOA, ZAR/AOA, GBP/AOA). pair opcional ex. 'USD_AOA'."""
     rates = await fx_rates(pair)
     lines = ["Cotações BFA (indicativas):"]
@@ -327,13 +332,13 @@ async def bfa_fx_simulate(from_currency: str, to_currency: str, amount: float) -
 # =====================================================================
 
 @mcp.tool()
-async def bfa_list_fees(category: Optional[str] = None) -> str:
+async def bfa_list_fees(category: str | None = None) -> str:
     """Comissões do preçário BFA (v71, em vigor desde 29-05-2026). Filtra por palavra-chave: 'transfer','card','withdraw','account','statement'."""
     fees = await list_fees(category)
     if not fees:
         return "Sem comissões encontradas com esse filtro."
     lines = [f"Preçário BFA v71 ({len(fees)} itens):"]
-    for k, v in fees.items():
+    for v in fees.values():
         lines.append(f"- {v['desc']}: {_fmt_kz(v['fee_kz'])}")
     return "\n".join(_prefix(lines))
 
@@ -346,7 +351,7 @@ async def bfa_list_fees(category: Optional[str] = None) -> str:
 async def bfa_list_branches(
     latitude: float = DEFAULT_LAT,
     longitude: float = DEFAULT_LNG,
-    region: Optional[str] = None,
+    region: str | None = None,
     has_private_banking: bool = False,
     limit: int = 10,
 ) -> str:
@@ -357,8 +362,10 @@ async def bfa_list_branches(
     lines = [f"Balcões BFA ({len(results)}):"]
     for b in results:
         tags = []
-        if b.get("has_atm"): tags.append("ATM")
-        if b.get("has_private_banking"): tags.append("Private")
+        if b.get("has_atm"):
+            tags.append("ATM")
+        if b.get("has_private_banking"):
+            tags.append("Private")
         tag = f" [{', '.join(tags)}]" if tags else ""
         lines.append(f"- {b['name']} ({b['city']}) {b['hours']}{tag} - {b['address']}")
     return "\n".join(_prefix(lines))
@@ -447,7 +454,7 @@ async def bfa_list_term_deposits() -> str:
 
 @mcp.tool()
 async def bfa_simulate_term_deposit(amount: float, product_code: str,
-                                    early_withdraw_days: Optional[int] = None) -> str:
+                                    early_withdraw_days: int | None = None) -> str:
     """Simula um DP: juros no vencimento + penalização em caso de levantamento antecipado."""
     r = prod.simulate_term_deposit(amount, product_code, early_withdraw_days)
     lines = [
@@ -607,7 +614,7 @@ async def bfa_recommend_product(goal: str, amount_kz: float, horizon_months: int
     """Recomenda produto por objectivo: 'poupar','investir','financiar'. Risk: baixo/medio/alto."""
     r = prod.recommend_product(goal, amount_kz, horizon_months, risk_tolerance)
     lines = [
-        f"Recomendação BFA",
+        "Recomendação BFA",
         f"- Objectivo: {r['goal']}",
         f"- Montante: {r['amount']:,.2f} Kz",
         f"- Horizonte: {r['horizon_months']} meses",

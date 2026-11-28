@@ -13,13 +13,34 @@ Definir com `BFA_MODE=official` + `BFA_CLIENT_ID` + `BFA_CLIENT_SECRET`.
 from __future__ import annotations
 
 import os
-import time
-from typing import Any, Optional
+from typing import Any
 
 CLIENT_MODE = os.getenv("BFA_MODE", "mock").lower()
 CLIENT_ID = os.getenv("BFA_CLIENT_ID", "").strip()
 CLIENT_SECRET = os.getenv("BFA_CLIENT_SECRET", "").strip()
 BASE_URL = os.getenv("BFA_API_BASE", "https://api.bfa.ao")  # hipotético
+
+# Gate de segurança: o modo OFFICIAL só arranca com autorização explícita
+# E credenciais presentes. Angola ainda não tem Open Banking regulado, e este
+# scaffold não deve nunca tentar operações reais sem autorização BFA formal.
+_OFFICIAL_AUTHORIZED = os.getenv("BFA_OFFICIAL_AUTHORIZED", "").lower() == "true"
+
+if CLIENT_MODE == "official":
+    if not _OFFICIAL_AUTHORIZED:
+        raise RuntimeError(
+            "BFA_MODE=official requer BFA_OFFICIAL_AUTHORIZED=true no ambiente, "
+            "atestando que existe autorização escrita do BFA para integração. "
+            "Enquanto não houver essa autorização, use BFA_MODE=mock. "
+            "Contactar bfa@bfa.ao / +244 923 120 120 para iniciar o processo."
+        )
+    if not CLIENT_ID or not CLIENT_SECRET:
+        raise RuntimeError(
+            "BFA_MODE=official requer BFA_CLIENT_ID e BFA_CLIENT_SECRET "
+            "fornecidos pelo BFA (OAuth 2.0). Nunca expor estas credenciais em texto; "
+            "usar gestor de segredos (AWS Secrets Manager, HashiCorp Vault, etc)."
+        )
+elif CLIENT_MODE not in ("mock",):
+    raise RuntimeError(f"BFA_MODE inválido: {CLIENT_MODE!r}. Valores: 'mock' ou 'official'.")
 
 
 # ---------------------------------------------------------------------------
@@ -124,7 +145,7 @@ async def list_accounts(scope: str = "particulares") -> list[dict[str, Any]]:
     raise NotImplementedError("BFA_MODE=official requer autorização oficial BFA.")
 
 
-async def account_balance(iban: str) -> Optional[dict[str, Any]]:
+async def account_balance(iban: str) -> dict[str, Any] | None:
     if CLIENT_MODE == "mock":
         for a in _MOCK_ACCOUNTS + _MOCK_BUSINESS_ACCOUNTS:
             if a["iban"] == iban:
@@ -145,13 +166,13 @@ async def list_cards() -> list[dict[str, Any]]:
     raise NotImplementedError("BFA_MODE=official requer autorização oficial BFA.")
 
 
-async def card_details(card_id: str) -> Optional[dict[str, Any]]:
+async def card_details(card_id: str) -> dict[str, Any] | None:
     if CLIENT_MODE == "mock":
         return next((c for c in _MOCK_CARDS if c["id"] == card_id), None)
     raise NotImplementedError("BFA_MODE=official requer autorização oficial BFA.")
 
 
-async def fx_rates(pair: Optional[str] = None) -> dict[str, Any]:
+async def fx_rates(pair: str | None = None) -> dict[str, Any]:
     if CLIENT_MODE == "mock":
         if pair and pair.upper() in _MOCK_FX:
             return {pair.upper(): _MOCK_FX[pair.upper()]}
@@ -173,7 +194,7 @@ async def fx_simulate(from_currency: str, to_currency: str, amount: float) -> di
     raise NotImplementedError("BFA_MODE=official requer autorização oficial BFA.")
 
 
-async def list_fees(category: Optional[str] = None) -> dict[str, Any]:
+async def list_fees(category: str | None = None) -> dict[str, Any]:
     if CLIENT_MODE == "mock":
         if category:
             return {k: v for k, v in _MOCK_FEES.items() if category.lower() in k}
@@ -188,9 +209,9 @@ async def list_payment_services() -> list[dict[str, Any]]:
 
 
 async def list_branches(
-    latitude: Optional[float] = None,
-    longitude: Optional[float] = None,
-    region: Optional[str] = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    region: str | None = None,
     has_private_banking: bool = False,
     limit: int = 10,
 ) -> list[dict[str, Any]]:

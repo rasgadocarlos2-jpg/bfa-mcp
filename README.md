@@ -16,7 +16,11 @@ Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Ang
 
 ## O que está feito
 
-**36 ferramentas MCP** cobrindo os produtos públicos BFA + **simuladores e explicadores** de produtos de poupança, DP, crédito e títulos, separadas por domínio:
+**34 ferramentas MCP** cobrindo os produtos públicos BFA + **simuladores e explicadores** de produtos de poupança, DP, crédito e títulos, separadas por domínio.
+
+[![CI](https://github.com/rasgadocarlos2-jpg/bfa-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/rasgadocarlos2-jpg/bfa-mcp/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)]()
+
 
 ### Contas & Saldos
 | Ferramenta | Função |
@@ -194,13 +198,30 @@ Configuração para Claude Desktop (`claude_desktop_config.json`):
 
 - **Nunca** executa operações irreversíveis sem confirmação explícita
 - **Nunca** armazena credenciais reais
+- Toda a entrada passa por schemas **Pydantic** antes de qualquer processamento (`validation.py`)
+- Persistência em **SQLite** com WAL, Foreign Keys, permissões 600 e índices (`~/.bfa-mcp/state.db`)
+- Códigos de levantamento sem cartão gerados com `secrets` (CSPRNG), não `random`
+- Audit log mascara IBANs antes de persistir
+- `BFA_MODE=official` só arranca com `BFA_OFFICIAL_AUTHORIZED=true` + `BFA_CLIENT_ID` + `BFA_CLIENT_SECRET`
 - Todas as transferências / levantamentos / lotes salariais produzem registo marcado `SIMULATED_ONLY`
-- Audit log local em `~/.bfa-mcp/state.json` para rastreamento
 - Preparado para OAuth 2.0 + PKCE, idempotency keys, rate limits e scope separation quando ligar à API real
+- **84 testes pytest** cobrem simuladores, validação, storage e gate OFFICIAL
+
+## Qualidade
+
+```bash
+pip install -e .
+pip install pytest ruff
+pytest tests/ -v    # 84 testes
+ruff check .        # linting
+```
+
+CI corre em Python 3.10, 3.11, 3.12 em cada push / PR.
 
 ## Roadmap
 
-- [x] Scaffold com 36 tools + modo mock
+- [x] Scaffold com 34 tools + modo mock
+- [x] Validação Pydantic centralizada + SQLite + CI (v1.1)
 - [x] Separação particulares / empresas
 - [x] Simulação de transferências, pagamentos, levantamentos sem cartão, carregamentos
 - [x] Preçário v71 integrado
