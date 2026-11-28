@@ -14,7 +14,7 @@ from validation import (
     mask_phone,
 )
 
-VALID_IBAN = "AO06.0006.0000.1234.5678.9012.3"
+VALID_IBAN = "AO06.9999.0000.0000.0000.0001.0"  # demo IBAN (banco 9999 inexistente)
 
 
 class TestIBAN:

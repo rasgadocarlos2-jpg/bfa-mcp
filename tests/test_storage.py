@@ -6,8 +6,8 @@ from pydantic import ValidationError
 
 import storage
 
-VALID_IBAN = "AO06.0006.0000.1234.5678.9012.3"
-VALID_IBAN_2 = "AO06.0006.0000.9999.8888.7777.6"
+VALID_IBAN = "AO06.9999.0000.0000.0000.0001.0"
+VALID_IBAN_2 = "AO06.9999.0000.0000.0000.0002.0"
 
 
 def test_simulate_transfer_roundtrip():

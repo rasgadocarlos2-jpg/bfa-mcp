@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/rasgadocarlos2-jpg/bfa-mcp/security/policy
+    about: Do not open a public issue. Email rasgadocarlos2@gmail.com or use GitHub Security Advisories.
+  - name: Question / discussion
+    url: https://github.com/rasgadocarlos2-jpg/bfa-mcp/discussions
+    about: Ask a question, discuss design, share ideas.

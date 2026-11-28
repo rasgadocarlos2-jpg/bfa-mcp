@@ -47,31 +47,35 @@ elif CLIENT_MODE not in ("mock",):
 # MOCK DATA (baseado em informação pública do BFA)
 # ---------------------------------------------------------------------------
 
+# NOTA: IBANs mock usam código banco 9999 (inexistente). NUNCA serão aceites por qualquer banco real.
+# IBANs mock usam código banco 9999 (não existe). Nunca serão aceites por qualquer banco real.
 _MOCK_ACCOUNTS = [
-    {"iban": "AO06.0006.0000.1234.5678.9012.3", "type": "Conta Ordem Particulares", "currency": "AOA", "balance": 1_245_780.50, "available": 1_245_780.50, "status": "active"},
-    {"iban": "AO06.0006.0000.1234.5678.9012.4", "type": "Conta Ordem USD",           "currency": "USD", "balance": 2_450.00,    "available": 2_450.00,    "status": "active"},
-    {"iban": "AO06.0006.0000.1234.5678.9012.5", "type": "Subconta Poupança",         "currency": "AOA", "balance": 850_000.00,  "available": 850_000.00,  "status": "active"},
+    {"iban": "AO06.9999.0000.0000.0000.0001.0", "type": "[DEMO] Conta Ordem Particulares", "currency": "AOA", "balance": 1_245_780.50, "available": 1_245_780.50, "status": "active"},
+    {"iban": "AO06.9999.0000.0000.0000.0002.0", "type": "[DEMO] Conta Ordem USD",           "currency": "USD", "balance": 2_450.00,    "available": 2_450.00,    "status": "active"},
+    {"iban": "AO06.9999.0000.0000.0000.0003.0", "type": "[DEMO] Subconta Poupança",         "currency": "AOA", "balance": 850_000.00,  "available": 850_000.00,  "status": "active"},
 ]
 
 _MOCK_BUSINESS_ACCOUNTS = [
-    {"iban": "AO06.0006.0000.9876.5432.1098.7", "type": "Conta Ordem Empresas",  "currency": "AOA", "balance": 42_380_500.00, "available": 42_380_500.00, "status": "active"},
-    {"iban": "AO06.0006.0000.9876.5432.1098.8", "type": "Conta Ordem Empresas USD", "currency": "USD", "balance": 125_000.00,   "available": 125_000.00,    "status": "active"},
+    {"iban": "AO06.9999.0000.0000.0000.9001.0", "type": "[DEMO] Conta Ordem Empresas",     "currency": "AOA", "balance": 42_380_500.00, "available": 42_380_500.00, "status": "active"},
+    {"iban": "AO06.9999.0000.0000.0000.9002.0", "type": "[DEMO] Conta Ordem Empresas USD", "currency": "USD", "balance": 125_000.00,    "available": 125_000.00,    "status": "active"},
 ]
 
+# Todas as descrições começam com [DEMO] para ser visualmente claro
 _MOCK_TRANSACTIONS = [
-    {"date": "2026-11-27", "desc": "TRF KWiK de JOSE P.",            "amount":   85_000.00, "currency": "AOA", "balance_after": 1_245_780.50},
-    {"date": "2026-11-26", "desc": "LEV MC Bluecard Talatona",        "amount":  -40_000.00, "currency": "AOA", "balance_after": 1_160_780.50},
-    {"date": "2026-11-25", "desc": "PAG SRV Unitel 923XXXXXX",        "amount":   -5_000.00, "currency": "AOA", "balance_after": 1_200_780.50},
-    {"date": "2026-11-24", "desc": "TRF INT BFA ORDENADO NOV",        "amount":  450_000.00, "currency": "AOA", "balance_after": 1_205_780.50},
-    {"date": "2026-11-22", "desc": "COMPRA POS AngoMart Belas",       "amount":  -32_450.00, "currency": "AOA", "balance_after":   755_780.50},
-    {"date": "2026-11-20", "desc": "TRF EXT BAI p/ Maria L.",         "amount":  -150_000.00, "currency": "AOA", "balance_after":   788_230.50},
-    {"date": "2026-11-19", "desc": "COMIS TRF EXT",                    "amount":    -1_500.00, "currency": "AOA", "balance_after":   938_230.50},
+    {"date": "2026-11-27", "desc": "[DEMO] TRF KWiK de FUNC_DEMO_A",   "amount":   85_000.00, "currency": "AOA", "balance_after": 1_245_780.50},
+    {"date": "2026-11-26", "desc": "[DEMO] LEV MC Bluecard DEMO",      "amount":  -40_000.00, "currency": "AOA", "balance_after": 1_160_780.50},
+    {"date": "2026-11-25", "desc": "[DEMO] PAG SRV Telecom DEMO",      "amount":   -5_000.00, "currency": "AOA", "balance_after": 1_200_780.50},
+    {"date": "2026-11-24", "desc": "[DEMO] TRF INT Ordenado FIC",      "amount":  450_000.00, "currency": "AOA", "balance_after": 1_205_780.50},
+    {"date": "2026-11-22", "desc": "[DEMO] COMPRA POS Loja Fictícia",  "amount":  -32_450.00, "currency": "AOA", "balance_after":   755_780.50},
+    {"date": "2026-11-20", "desc": "[DEMO] TRF EXT p/ FUNC_DEMO_B",    "amount":  -150_000.00, "currency": "AOA", "balance_after":   788_230.50},
+    {"date": "2026-11-19", "desc": "[DEMO] COMIS TRF EXT",             "amount":    -1_500.00, "currency": "AOA", "balance_after":   938_230.50},
 ]
 
+# Últimos 4 dígitos "0000" = cartão de demonstração, obviamente não existe
 _MOCK_CARDS = [
-    {"id": "c_001", "type": "Multicaixa Bluecard", "number_masked": "**** **** **** 4521", "limit_daily": 300_000, "limit_monthly": 3_000_000, "status": "active", "expiry": "08/2028"},
-    {"id": "c_002", "type": "VISA Classic",         "number_masked": "**** **** **** 9873", "limit_daily": 500_000, "limit_monthly": 5_000_000, "status": "active", "expiry": "03/2029"},
-    {"id": "c_003", "type": "VISA Gold",            "number_masked": "**** **** **** 2140", "limit_daily": 2_000_000, "limit_monthly": 15_000_000, "status": "blocked", "expiry": "11/2027"},
+    {"id": "c_demo_001", "type": "[DEMO] Multicaixa Bluecard", "number_masked": "**** **** **** 0000", "limit_daily": 300_000, "limit_monthly": 3_000_000, "status": "active", "expiry": "12/2099"},
+    {"id": "c_demo_002", "type": "[DEMO] VISA Classic",         "number_masked": "**** **** **** 0001", "limit_daily": 500_000, "limit_monthly": 5_000_000, "status": "active", "expiry": "12/2099"},
+    {"id": "c_demo_003", "type": "[DEMO] VISA Gold",            "number_masked": "**** **** **** 0002", "limit_daily": 2_000_000, "limit_monthly": 15_000_000, "status": "blocked", "expiry": "12/2099"},
 ]
 
 # Câmbios indicativos BFA (valores didácticos, não reais)
