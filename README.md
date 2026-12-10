@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![bfa-mcp MCP server](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp/badges/score.svg)](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp)
 
-Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Angola (BFA)** — 2º maior banco de Angola em lucros (2024), ~3 milhões de clientes, 194 balcões nacionais.
+Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Angola (BFA)** — banco mais rentável de Angola em 2024 (lucro de 205,8 mil milhões Kz, +22,9%), 3,2 milhões de clientes, 194 balcões nacionais.
 
 > ⚠ **AVISO DE SEGURANÇA**
 >
