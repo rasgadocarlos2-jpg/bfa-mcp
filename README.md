@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![bfa-mcp MCP server](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp/badges/score.svg)](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp)
 
-Arquitectura de referência para **simulação de produtos financeiros, preçário e assistência inteligente** sobre o **Banco de Fomento Angola (BFA)** — banco mais rentável de Angola em 2024 (lucro de 205,8 mil milhões Kz, +22,9%), 3,2 milhões de clientes, 194 balcões nacionais.
+Arquitectura de referência para **simulação de produtos financeiros, preçário e assistência inteligente** sobre o **Banco de Fomento Angola (BFA)** — banco mais rentável de Angola, com lucro acumulado de 182,26 mil milhões Kz no 3T 2026 (+4,87% homólogo) e 21,27% de todo o lucro do sector bancário angolano, à frente do BAI. 3,2 milhões de clientes, 194 balcões nacionais.
 
 Este repositório é o **núcleo open-source** (Edição Comunitária). A **Implementação Empresarial** — interface dedicada, SLA de preçário, deploy isolado e integração oficial — é disponibilizada em regime de serviços profissionais (ver secção [Edição Comunitária vs. Implementação Empresarial](#edição-comunitária-vs-implementação-empresarial)).
 
