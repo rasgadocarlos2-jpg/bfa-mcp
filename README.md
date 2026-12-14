@@ -1,18 +1,19 @@
-# bfa-mcp
+# bfa-mcp — Motor MCP & Copiloto Financeiro para o BFA
 
 [![MCP](https://img.shields.io/badge/MCP-compatible-5A67D8?logo=anthropic&logoColor=white)](https://modelcontextprotocol.io)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-scaffold-orange)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![bfa-mcp MCP server](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp/badges/score.svg)](https://glama.ai/mcp/servers/rasgadocarlos2-jpg/bfa-mcp)
 
-Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Angola (BFA)** — banco mais rentável de Angola em 2024 (lucro de 205,8 mil milhões Kz, +22,9%), 3,2 milhões de clientes, 194 balcões nacionais.
+Arquitectura de referência para **simulação de produtos financeiros, preçário e assistência inteligente** sobre o **Banco de Fomento Angola (BFA)** — banco mais rentável de Angola em 2024 (lucro de 205,8 mil milhões Kz, +22,9%), 3,2 milhões de clientes, 194 balcões nacionais.
+
+Este repositório é o **núcleo open-source** (Edição Comunitária). A **Implementação Empresarial** — interface dedicada, SLA de preçário, deploy isolado e integração oficial — é disponibilizada em regime de serviços profissionais (ver secção [Edição Comunitária vs. Implementação Empresarial](#edição-comunitária-vs-implementação-empresarial)).
 
 > ⚠ **AVISO DE SEGURANÇA**
 >
 > Este servidor **não executa operações bancárias reais**. Toda a interacção é **simulação** baseada em informação pública do BFA (preçário v71, BFA Net, BFA App 2.0). Dinheiro, cartões e contas reais nunca são tocados. Para operações reais, usar os canais oficiais do BFA: [BFA Net](https://www.bfanet.ao) ou BFA App 2.0.
 >
-> Este repositório é **não-oficial** e um convite aberto ao BFA para colaboração.
+> Este repositório é **não-oficial** e independente do BFA até existir colaboração formal.
 
 ## O que está feito
 
@@ -110,33 +111,37 @@ Servidor MCP (Model Context Protocol) **scaffold** para o **Banco de Fomento Ang
 
 ## Casos de uso
 
+**Copiloto financeiro — já funciona 100% hoje, sem API oficial:**
+
+> "qual a prestação de crédito habitação para 25M Kz a 20 anos?"
+>
+> "se eu puser 2.000.000 Kz num DP a 1 ano, quanto rendo líquido depois do IAC?"
+>
+> "compara DP_AOA_365 com OT_AOA_2Y para 5M Kz a 12 meses"
+>
+> "sou elegível para crédito pessoal de 2M Kz se ganho 450.000 e devo 80.000?"
+>
+> "simula poupança: 50.000 iniciais + 30.000/mês durante 24 meses"
+>
+> "recomenda produto para investir 5M Kz a 12 meses com risco médio"
+>
+> "explica-me o que é uma Obrigação do Tesouro a 2 anos"
+>
+> "mostra todas as comissões de transferência do preçário v71"
+>
+> "quais as cotações USD/AOA hoje no BFA?"
+>
+> "qual o balcão BFA mais próximo de Benguela com Private Banking?"
+
+**Operacional — requer integração API oficial (Fase 2):**
+
 > "qual o meu saldo nas contas BFA?"
 >
 > "simula uma transferência KWiK de 50.000 Kz para o 923 000 000"
 >
-> "quais as cotações USD/AOA hoje no BFA?"
->
-> "mostra todas as comissões de transferência do preçário"
->
-> "qual o balcão BFA mais próximo de Benguela com Private Banking?"
->
 > "prepara lote de salários de 15 funcionários a partir da minha conta empresa"
 >
 > "simula pagamento da factura ENDE com referência X por 85.000 Kz"
->
-> "se eu puser 2.000.000 Kz num DP a 1 ano, quanto rendo?"
->
-> "qual a prestação de crédito habitação para 25M Kz a 20 anos?"
->
-> "simula poupança: 50.000 iniciais + 30.000/mês durante 24 meses"
->
-> "explica-me o que é uma Obrigação do Tesouro a 2 anos"
->
-> "sou elegível para crédito pessoal de 2M Kz se ganho 450.000 e devo 80.000?"
->
-> "recomenda produto para investir 5M Kz a 12 meses com risco médio"
->
-> "compara DP_AOA_365 com OT_AOA_2Y"
 
 ## Porquê este projecto
 
@@ -149,16 +154,22 @@ Com um MCP ligado à API oficial, qualquer assistente (Claude, ChatGPT, Cursor) 
 
 Angola ainda não tem Open Banking regulado (ao contrário da UE com PSD2). Zero bancos angolanos têm portal de developers público. Este repositório é a prova de conceito de que o cliente angolano **quer** e **beneficia** destas integrações.
 
-## Para o BFA
+## Edição Comunitária vs. Implementação Empresarial
 
-Convite aberto à equipa BFA (Transformação Digital, Open Banking, Parcerias):
+Este repositório segue um modelo **Open Core**: o motor de cálculo e os contratos das ferramentas são abertos (MIT) para auditoria técnica e transparência; a camada de produto, integração e operação é entregue como implementação empresarial.
 
-1. **Scaffold já pronto** — contratos das ferramentas estáveis, falta só ligar à API oficial.
-2. **Zero custo** para o banco. Open source, sob a marca BFA.
-3. **Posicionamento de mercado** — primeiro banco angolano com MCP oficial, primeiro de África. Complementa a parceria Citibank (único banco angolano com correspondência norte-americana directa).
-4. **Modelo:** parceria com badge "BFA Oficial" no repositório + co-autoria. Nenhuma dependência financeira.
+| Característica | Núcleo Open-Source (este repo, MIT) | Implementação Empresarial / Piloto BFA |
+|---|---|---|
+| **Motor de cálculo & 34 tools MCP** | Incluído (base pública) | Incluído + regras internas personalizadas |
+| **Interface de utilizador (chat UI)** | Não incluído (requer cliente MCP) | **Interface web dedicada / branding interno** |
+| **Actualização de preçário & taxas BNA** | Manual pela comunidade | **SLA garantido de actualização contínua** |
+| **Ambiente & segurança** | Execução local / mock | **Deploy isolado (Docker / on-premise) + auditoria** |
+| **Integração API oficial (Fase 2)** | Scaffold preparado | **Integração OAuth 2.0 / sandbox / produção** |
+| **Suporte & manutenção** | Best-effort pela comunidade | **SLA contratual + ponto único de contacto** |
 
-Contactos:
+**Porquê abrir o núcleo:** uma instituição financeira precisa de auditar o que corre nos seus ambientes. O código base é público (84 testes pytest, validação Pydantic, SQLite com WAL, zero chamadas de rede em modo mock) para que a equipa de segurança possa rever antes de qualquer NDA ou piloto.
+
+Contactos para pilotos, deploy isolado, interface dedicada ou integração oficial:
 - **Email:** rasgadocarlos2@gmail.com
 - **LinkedIn:** [carlos-rasgado-a97428389](https://www.linkedin.com/in/carlos-rasgado-a97428389/)
 
@@ -193,6 +204,15 @@ Configuração para Claude Desktop (`claude_desktop_config.json`):
 |---|---|---|
 | **MOCK** (default) | `BFA_MODE=mock` | Dados baseados em informação pública do BFA. Útil para dev/demo. Nunca toca em sistemas reais. |
 | **OFFICIAL** | `BFA_MODE=official` + `BFA_CLIENT_ID` + `BFA_CLIENT_SECRET` | Pendente. Requer autorização BFA. |
+
+### Perfis de exposição (`BFA_PROFILE`)
+
+| Perfil | Env var | Ferramentas expostas | Caso de uso |
+|---|---|---|---|
+| **full** (default) | `BFA_PROFILE=full` | 34 ferramentas (inclui simulação de contas, transferências, cartões, pagamentos e salários) | Dev / demo técnica / scaffold completo |
+| **copilot** | `BFA_PROFILE=copilot` | 18 ferramentas: crédito, DP, poupança, títulos, câmbio, preçário, rede, aconselhamento e macro | **Piloto comercial** em áreas de balcão, call center ou produto — zero exposição de ferramentas que simulem core banking |
+
+O perfil `copilot` é o perfil recomendado para pilotos institucionais: a equipa de segurança não vê ferramentas a simular geração de códigos Multicaixa ou transferências KWiK, apenas simuladores determinísticos sobre informação pública do preçário.
 
 ## Segurança por design
 
@@ -245,3 +265,7 @@ CI corre em Python 3.10, 3.11, 3.12 em cada push / PR.
 ## Licença
 
 MIT. **Não-oficial**. Independente do BFA até haver colaboração formal. Vê [LICENSE](LICENSE).
+
+### Licenciamento & serviços profissionais
+
+O código-fonte base deste repositório é disponibilizado sob licença MIT para fins de avaliação técnica e transparência. Para pilotos institucionais, deploy em ambiente isolado, desenvolvimento de interface dedicada, manutenção contínua de preçários ou integração com APIs oficiais, contactar: **rasgadocarlos2@gmail.com** · [LinkedIn](https://www.linkedin.com/in/carlos-rasgado-a97428389/).

@@ -44,6 +44,55 @@ DEFAULT_LAT = float(os.getenv("BFA_DEFAULT_LAT", "-8.814"))
 DEFAULT_LNG = float(os.getenv("BFA_DEFAULT_LNG", "13.233"))
 
 
+# ---------------------------------------------------------------------
+# Perfil de exposição de ferramentas
+# ---------------------------------------------------------------------
+# BFA_PROFILE=copilot  -> expõe apenas Grupo A (17 ferramentas de simulação,
+#                        preçário, câmbio, rede e aconselhamento). Pensado
+#                        para pilotos em áreas comerciais / balcão / call
+#                        center, sem qualquer ferramenta que simule core
+#                        banking (contas, transferências, cartões, pagamentos,
+#                        salários).
+# BFA_PROFILE=full     -> expõe as 34 ferramentas (default; preserva
+#                        comportamento do scaffold completo).
+BFA_PROFILE = os.getenv("BFA_PROFILE", "full").lower()
+
+# Grupo B: ferramentas que simulam leituras/escritas de core banking.
+# Permanecem dormentes em modo copilot até existir integração oficial (Fase 2).
+_FULL_ONLY_TOOLS = frozenset({
+    "bfa_list_accounts",
+    "bfa_account_balance",
+    "bfa_account_statement",
+    "bfa_transfer_internal",
+    "bfa_transfer_external",
+    "bfa_transfer_kwik",
+    "bfa_transfer_international",
+    "bfa_list_simulated_transfers",
+    "bfa_list_cards",
+    "bfa_card_details",
+    "bfa_cardless_withdrawal",
+    "bfa_pay_service",
+    "bfa_list_payment_services",
+    "bfa_mobile_recharge",
+    "bfa_prepare_salary_batch",
+    "bfa_list_salary_batches",
+})
+
+
+def _tool():
+    """Decorador que regista a ferramenta MCP de acordo com BFA_PROFILE.
+
+    Em modo copilot, as ferramentas de core banking simulado (`_FULL_ONLY_TOOLS`)
+    não são registadas — a função fica definida no módulo mas invisível ao
+    cliente MCP. Em modo full, todas são registadas.
+    """
+    def wrap(fn):
+        if BFA_PROFILE == "copilot" and fn.__name__ in _FULL_ONLY_TOOLS:
+            return fn
+        return mcp.tool()(fn)
+    return wrap
+
+
 def _warn() -> str:
     if CLIENT_MODE == "mock":
         return ("MODO MOCK: dados de demonstração baseados em informação pública do BFA. "
@@ -76,7 +125,7 @@ def _prefix(lines: list[str]) -> list[str]:
 # CONTAS & SALDOS
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_accounts(scope: str = "particulares") -> str:
     """Lista contas do cliente: ordem, USD, subcontas. Scope = 'particulares' ou 'empresas'."""
     if scope not in ("particulares", "empresas"):
@@ -90,7 +139,7 @@ async def bfa_list_accounts(scope: str = "particulares") -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_account_balance(iban: str) -> str:
     """Saldo e disponível de uma conta específica por IBAN."""
     a = await account_balance(iban)
@@ -106,7 +155,7 @@ async def bfa_account_balance(iban: str) -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_account_statement(iban: str, days: int = 30, limit: int = 20) -> str:
     """Extracto de movimentos recentes de uma conta (BFA Net/App) — últimos N dias, até limit movimentos."""
     txs = await account_statement(iban, days, limit)
@@ -123,7 +172,7 @@ async def bfa_account_statement(iban: str, days: int = 30, limit: int = 20) -> s
 # TRANSFERÊNCIAS (SIMULAÇÃO APENAS)
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_transfer_internal(from_iban: str, to_iban: str, amount: float, description: str = "") -> str:
     """SIMULA transferência entre contas BFA (grátis). Não executa de facto."""
     sim = storage.simulate_transfer(from_iban, to_iban, amount, "AOA", "internal", description)
@@ -139,7 +188,7 @@ async def bfa_transfer_internal(from_iban: str, to_iban: str, amount: float, des
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_transfer_external(from_iban: str, to_iban: str, amount: float, description: str = "") -> str:
     """SIMULA transferência para outro banco em Kz (comissão 1.500 Kz). Não executa."""
     sim = storage.simulate_transfer(from_iban, to_iban, amount, "AOA", "external", description)
@@ -155,7 +204,7 @@ async def bfa_transfer_external(from_iban: str, to_iban: str, amount: float, des
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_transfer_kwik(from_iban: str, to_phone_or_iban: str, amount: float) -> str:
     """SIMULA transferência instantânea KWiK (telefone ou IBAN). Não executa."""
     sim = storage.simulate_transfer(from_iban, to_phone_or_iban, amount, "AOA", "kwik", "KWiK")
@@ -171,7 +220,7 @@ async def bfa_transfer_kwik(from_iban: str, to_phone_or_iban: str, amount: float
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_transfer_international(from_iban: str, to_swift: str, to_iban_or_account: str,
                                      amount_usd: float, beneficiary: str) -> str:
     """SIMULA transferência internacional via SWIFT em USD (comissão 15.000 Kz). Não executa."""
@@ -190,7 +239,7 @@ async def bfa_transfer_international(from_iban: str, to_swift: str, to_iban_or_a
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_list_simulated_transfers(limit: int = 10) -> str:
     """Lista transferências simuladas durante esta sessão/dias."""
     sims = storage.list_simulations(limit)
@@ -206,7 +255,7 @@ async def bfa_list_simulated_transfers(limit: int = 10) -> str:
 # CARTÕES
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_cards() -> str:
     """Lista cartões (Multicaixa Bluecard, VISA Classic/Gold) com limites e estado."""
     cards = await list_cards()
@@ -216,7 +265,7 @@ async def bfa_list_cards() -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_card_details(card_id: str) -> str:
     """Detalhes de um cartão (limites, validade, estado)."""
     c = await card_details(card_id)
@@ -237,7 +286,7 @@ async def bfa_card_details(card_id: str) -> str:
 # MULTICAIXA / PAGAMENTOS / LEVANTAMENTOS SEM CARTÃO
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_cardless_withdrawal(amount_kz: float, from_iban: str) -> str:
     """SIMULA geração de código Multicaixa para levantamento sem cartão (função da BFA App)."""
     item = storage.generate_cardless_withdrawal(amount_kz, from_iban)
@@ -252,7 +301,7 @@ async def bfa_cardless_withdrawal(amount_kz: float, from_iban: str) -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_pay_service(service_code: str, reference: str, amount_kz: float, from_iban: str) -> str:
     """SIMULA pagamento por referência Multicaixa (EDEL, ENDE, Unitel, AGT, INSS, TV Cabo)."""
     svcs = await list_payment_services()
@@ -272,7 +321,7 @@ async def bfa_pay_service(service_code: str, reference: str, amount_kz: float, f
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_list_payment_services() -> str:
     """Códigos de serviços pagáveis via referência Multicaixa (EDEL, ENDE, Unitel, AGT, etc)."""
     svcs = await list_payment_services()
@@ -282,7 +331,7 @@ async def bfa_list_payment_services() -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_mobile_recharge(phone_number: str, operator: str, amount_kz: float) -> str:
     """SIMULA carregamento de telemóvel (Unitel, Africell, Movicel)."""
     ops = await mobile_operators()
@@ -303,7 +352,7 @@ async def bfa_mobile_recharge(phone_number: str, operator: str, amount_kz: float
 # CÂMBIO
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_fx_rates(pair: str | None = None) -> str:
     """Cotações BFA de divisas (USD/AOA, EUR/AOA, ZAR/AOA, GBP/AOA). pair opcional ex. 'USD_AOA'."""
     rates = await fx_rates(pair)
@@ -313,7 +362,7 @@ async def bfa_fx_rates(pair: str | None = None) -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_fx_simulate(from_currency: str, to_currency: str, amount: float) -> str:
     """Simula conversão cambial. Ex: AOA -> USD de 500.000 Kz."""
     r = await fx_simulate(from_currency, to_currency, amount)
@@ -331,7 +380,7 @@ async def bfa_fx_simulate(from_currency: str, to_currency: str, amount: float) -
 # PREÇÁRIO / COMISSÕES
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_fees(category: str | None = None) -> str:
     """Comissões do preçário BFA (v71, em vigor desde 29-05-2026). Filtra por palavra-chave: 'transfer','card','withdraw','account','statement'."""
     fees = await list_fees(category)
@@ -347,7 +396,7 @@ async def bfa_list_fees(category: str | None = None) -> str:
 # REDE / BALCÕES
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_branches(
     latitude: float = DEFAULT_LAT,
     longitude: float = DEFAULT_LNG,
@@ -375,7 +424,7 @@ async def bfa_list_branches(
 # EMPRESAS — LOTE SALÁRIOS
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_prepare_salary_batch(from_iban: str, employees_json: str) -> str:
     """SIMULA preparação de lote de salários (BFA Net Empresas). employees_json = '[{\"name\":\"X\",\"iban\":\"...\",\"amount\":500000}, ...]'."""
     import json
@@ -395,7 +444,7 @@ async def bfa_prepare_salary_batch(from_iban: str, employees_json: str) -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_list_salary_batches(limit: int = 10) -> str:
     """Lista lotes de salários simulados (empresas)."""
     batches = storage.list_salary_batches(limit)
@@ -411,7 +460,7 @@ async def bfa_list_salary_batches(limit: int = 10) -> str:
 # POUPANÇA
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_savings_products() -> str:
     """Catálogo de contas poupança BFA (Clássica, Infantil, USD) com taxas e requisitos."""
     lines = [f"Poupanças BFA ({len(prod.SAVINGS_PRODUCTS)}):"]
@@ -421,7 +470,7 @@ async def bfa_list_savings_products() -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_simulate_savings_growth(initial_amount: float, monthly_contribution: float,
                                       months: int, product_code: str = "POUP_AOA_CLASSICA") -> str:
     """Projecta crescimento de poupança com juros compostos mensais + contribuições mensais."""
@@ -443,7 +492,7 @@ async def bfa_simulate_savings_growth(initial_amount: float, monthly_contributio
 # DEPÓSITOS A PRAZO
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_term_deposits() -> str:
     """Catálogo de DPs BFA (90 / 180 / 365 dias, Kz e USD) com taxas."""
     lines = [f"Depósitos a Prazo BFA ({len(prod.TERM_DEPOSIT_PRODUCTS)}):"]
@@ -452,7 +501,7 @@ async def bfa_list_term_deposits() -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_simulate_term_deposit(amount: float, product_code: str,
                                     early_withdraw_days: int | None = None) -> str:
     """Simula um DP: juros no vencimento + penalização em caso de levantamento antecipado."""
@@ -482,7 +531,7 @@ async def bfa_simulate_term_deposit(amount: float, product_code: str,
 # CRÉDITO
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_credit_products() -> str:
     """Catálogo de créditos BFA (Pessoal, Auto, Habitação, Consumo, Tesouraria Empresas)."""
     lines = [f"Créditos BFA ({len(prod.CREDIT_PRODUCTS)}):"]
@@ -493,7 +542,7 @@ async def bfa_list_credit_products() -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_simulate_loan(amount: float, months: int, product_code: str) -> str:
     """Simula crédito com prestação constante. Devolve prestação mensal, juros totais, TAEG."""
     r = prod.simulate_loan(amount, months, product_code)
@@ -512,7 +561,7 @@ async def bfa_simulate_loan(amount: float, months: int, product_code: str) -> st
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_amortization_schedule(amount: float, months: int, product_code: str,
                                     show_months: int = 12) -> str:
     """Tabela de amortização detalhada (capital vs juros em cada prestação)."""
@@ -531,7 +580,7 @@ async def bfa_amortization_schedule(amount: float, months: int, product_code: st
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_credit_eligibility(monthly_income_kz: float, existing_monthly_debts_kz: float,
                                  requested_amount_kz: float, product_code: str) -> str:
     """Avaliação indicativa de elegibilidade para crédito (taxa esforço 35%)."""
@@ -555,7 +604,7 @@ async def bfa_credit_eligibility(monthly_income_kz: float, existing_monthly_debt
 # TÍTULOS / INVESTIMENTO
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_list_securities() -> str:
     """Catálogo de títulos disponíveis (BT, OT em Kz e USD, Unidades de Participação BFA)."""
     lines = [f"Títulos / Investimento BFA ({len(prod.SECURITIES_PRODUCTS)}):"]
@@ -565,7 +614,7 @@ async def bfa_list_securities() -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_simulate_bond_investment(amount: float, product_code: str) -> str:
     """Simula investimento em BT, OT ou UP. Projecta rendimento no vencimento."""
     r = prod.simulate_bond_investment(amount, product_code)
@@ -587,7 +636,7 @@ async def bfa_simulate_bond_investment(amount: float, product_code: str) -> str:
 # EXPLICADORES / RECOMENDAÇÃO
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_explain_product(product_code: str) -> str:
     """Explicação pedagógica de qualquer produto BFA (poupança, DP, crédito, título)."""
     r = prod.explain_product(product_code)
@@ -608,7 +657,7 @@ async def bfa_explain_product(product_code: str) -> str:
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_recommend_product(goal: str, amount_kz: float, horizon_months: int,
                                 risk_tolerance: str = "medio") -> str:
     """Recomenda produto por objectivo: 'poupar','investir','financiar'. Risk: baixo/medio/alto."""
@@ -629,7 +678,7 @@ async def bfa_recommend_product(goal: str, amount_kz: float, horizon_months: int
     return "\n".join(_prefix(lines))
 
 
-@mcp.tool()
+@_tool()
 async def bfa_compare_products(product_code_a: str, product_code_b: str) -> str:
     """Compara dois produtos BFA lado-a-lado (taxas, montantes, prazos, divisa)."""
     r = prod.compare_products(product_code_a, product_code_b)
@@ -651,7 +700,7 @@ async def bfa_compare_products(product_code_a: str, product_code_b: str) -> str:
 # CONTEXTO MACRO
 # =====================================================================
 
-@mcp.tool()
+@_tool()
 async def bfa_macro_context() -> str:
     """Taxa BNA actual + inflação (indicativos) para contextualizar decisões."""
     lines = [
