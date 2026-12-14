@@ -20,7 +20,7 @@ Este repositório é o **núcleo open-source** (Edição Comunitária). A **Impl
 **34 ferramentas MCP** cobrindo os produtos públicos BFA + **simuladores e explicadores** de produtos de poupança, DP, crédito e títulos, separadas por domínio.
 
 [![CI](https://github.com/rasgadocarlos2-jpg/bfa-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/rasgadocarlos2-jpg/bfa-mcp/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-94%20passing-brightgreen)]()
 
 
 ### Contas & Saldos
@@ -63,6 +63,7 @@ Este repositório é o **núcleo open-source** (Edição Comunitária). A **Impl
 | Ferramenta | Função |
 |---|---|
 | `bfa_list_fees` | Comissões do preçário v71 (em vigor desde 29-05-2026) |
+| `bfa_tariff_info` | Versão + data de entrada em vigor + fonte oficial + contagens por categoria |
 
 ### Rede
 | Ferramenta | Função |
@@ -162,7 +163,7 @@ Este repositório segue um modelo **Open Core**: o motor de cálculo e os contra
 |---|---|---|
 | **Motor de cálculo & 34 tools MCP** | Incluído (base pública) | Incluído + regras internas personalizadas |
 | **Interface de utilizador (chat UI)** | Não incluído (requer cliente MCP) | **Interface web dedicada / branding interno** |
-| **Actualização de preçário & taxas BNA** | Manual pela comunidade | **SLA garantido de actualização contínua** |
+| **Actualização de preçário & taxas BNA** | Manual pela comunidade (editar [`config/tariff_v71.json`](config/tariff_v71.json)) | **SLA garantido de actualização contínua, com testes de integridade a cada publicação** |
 | **Ambiente & segurança** | Execução local / mock | **Deploy isolado (Docker / on-premise) + auditoria** |
 | **Integração API oficial (Fase 2)** | Scaffold preparado | **Integração OAuth 2.0 / sandbox / produção** |
 | **Suporte & manutenção** | Best-effort pela comunidade | **SLA contratual + ponto único de contacto** |
@@ -225,14 +226,15 @@ O perfil `copilot` é o perfil recomendado para pilotos institucionais: a equipa
 - `BFA_MODE=official` só arranca com `BFA_OFFICIAL_AUTHORIZED=true` + `BFA_CLIENT_ID` + `BFA_CLIENT_SECRET`
 - Todas as transferências / levantamentos / lotes salariais produzem registo marcado `SIMULATED_ONLY`
 - Preparado para OAuth 2.0 + PKCE, idempotency keys, rate limits e scope separation quando ligar à API real
-- **84 testes pytest** cobrem simuladores, validação, storage e gate OFFICIAL
+- **94 testes pytest** cobrem simuladores, validação, storage, preçário e gate OFFICIAL
+- **Preçário externalizado** em [`config/tariff_v71.json`](config/tariff_v71.json): a única fonte de verdade para taxas BNA, IAC, comissões, câmbios e produtos. Actualizar o preçário para v72 ou após alteração BNA é editar este ficheiro — nenhuma linha de código muda
 
 ## Qualidade
 
 ```bash
 pip install -e .
 pip install pytest ruff
-pytest tests/ -v    # 84 testes
+pytest tests/ -v    # 94 testes
 ruff check .        # linting
 ```
 

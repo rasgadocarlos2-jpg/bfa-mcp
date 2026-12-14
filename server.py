@@ -382,13 +382,38 @@ async def bfa_fx_simulate(from_currency: str, to_currency: str, amount: float) -
 
 @_tool()
 async def bfa_list_fees(category: str | None = None) -> str:
-    """Comissões do preçário BFA (v71, em vigor desde 29-05-2026). Filtra por palavra-chave: 'transfer','card','withdraw','account','statement'."""
+    """Comissões do preçário BFA (versão e data de entrada em vigor em `bfa_tariff_info`). Filtra por palavra-chave: 'transfer','card','withdraw','account','statement'."""
+    import tariff
     fees = await list_fees(category)
     if not fees:
         return "Sem comissões encontradas com esse filtro."
-    lines = [f"Preçário BFA v71 ({len(fees)} itens):"]
+    lines = [f"Preçário BFA {tariff.VERSION} ({len(fees)} itens, em vigor desde {tariff.EFFECTIVE_FROM}):"]
     for v in fees.values():
         lines.append(f"- {v['desc']}: {_fmt_kz(v['fee_kz'])}")
+    return "\n".join(_prefix(lines))
+
+
+@_tool()
+async def bfa_tariff_info() -> str:
+    """Versão do preçário carregado + data de entrada em vigor + contagens por categoria + fonte oficial.
+
+    Utilitário de auditoria: permite à equipa de produto ou compliance verificar
+    com que versão do preçário BFA o Copiloto está a responder antes de validar
+    recomendações.
+    """
+    import tariff
+    info = tariff.info()
+    lines = [
+        f"Preçário BFA {info['version']} (em vigor desde {info['effective_from']}).",
+        f"Fonte: {info['source']}",
+    ]
+    if info["source_url"]:
+        lines.append(f"URL: {info['source_url']}")
+    c = info["counts"]
+    lines.append("")
+    lines.append(f"Comissões: {c['fees']} | Pares cambiais: {c['fx_pairs']}")
+    lines.append(f"Poupanças: {c['savings_products']} | DP: {c['term_deposit_products']}")
+    lines.append(f"Crédito: {c['credit_products']} | Títulos: {c['securities_products']}")
     return "\n".join(_prefix(lines))
 
 

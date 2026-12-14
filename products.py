@@ -1,240 +1,35 @@
-"""Catálogo de produtos BFA + simuladores (Poupança, DP, Crédito, Títulos).
+"""Simuladores BFA (Poupança, DP, Crédito, Títulos).
 
-Dados indicativos baseados em informação pública do BFA e do mercado angolano
-(taxa BNA, Obrigações do Tesouro, Bilhetes do Tesouro).
+Os dados (tabelas de produtos, taxas e macro) vivem em `config/tariff_v71.json`
+e são carregados pelo módulo `tariff`. Este ficheiro contém apenas lógica de
+simulação e explicação — nenhum número do preçário está escrito aqui.
 
 **Nada aqui vincula o BFA. Valores podem desviar do preçário real.**
-Serve para scaffold + demonstração.
 """
 from __future__ import annotations
 
 from typing import Any
 
-# Referência macro Angola (indicativa)
-TAXA_BNA_PCT = 19.5           # Taxa básica BNA (indicativa)
-INFLACAO_ANUAL_PCT = 22.0     # Inflação anual (indicativa)
+from tariff import (
+    CREDIT_PRODUCTS,
+    IAC_PCT_AOA,
+    IAC_PCT_USD,
+    INFLACAO_ANUAL_PCT,
+    MAX_EFFORT_PCT,
+    SAVINGS_PRODUCTS,
+    SECURITIES_PRODUCTS,
+    TAXA_BNA_PCT,
+    TERM_DEPOSIT_PRODUCTS,
+)
 
-
-# -------------------------------------------------------------- POUPANÇA
-
-SAVINGS_PRODUCTS = [
-    {
-        "code": "POUP_AOA_CLASSICA",
-        "name": "Conta Poupança Clássica",
-        "currency": "AOA",
-        "annual_rate_pct": 4.5,
-        "min_amount": 10_000,
-        "capitalization": "mensal",
-        "description": "Conta sem prazo, movimentação livre, juros creditados ao fim de cada mês. Ideal para fundo de emergência.",
-    },
-    {
-        "code": "POUP_AOA_CRIANCA",
-        "name": "Poupança Infantil (Jovem BFA)",
-        "currency": "AOA",
-        "annual_rate_pct": 6.0,
-        "min_amount": 5_000,
-        "capitalization": "mensal",
-        "description": "Para menores de 18 anos. Taxa mais atractiva. Movimentos geridos por tutor até maioridade.",
-    },
-    {
-        "code": "POUP_USD",
-        "name": "Conta Poupança USD",
-        "currency": "USD",
-        "annual_rate_pct": 1.5,
-        "min_amount": 500,
-        "capitalization": "trimestral",
-        "description": "Poupança em dólares americanos. Protege contra desvalorização do Kz. Movimentação limitada.",
-    },
-]
-
-
-# ------------------------------------------------------- DEPÓSITOS A PRAZO
-
-TERM_DEPOSIT_PRODUCTS = [
-    {
-        "code": "DP_AOA_90",
-        "name": "DP BFA 90 dias",
-        "currency": "AOA",
-        "term_days": 90,
-        "annual_rate_pct": 13.0,
-        "min_amount": 500_000,
-        "early_withdraw_penalty_pct": 50,  # penalização de 50% dos juros se levantar antes
-        "description": "Depósito a prazo de 90 dias em Kz. Juros pagos no vencimento.",
-    },
-    {
-        "code": "DP_AOA_180",
-        "name": "DP BFA 180 dias",
-        "currency": "AOA",
-        "term_days": 180,
-        "annual_rate_pct": 15.5,
-        "min_amount": 500_000,
-        "early_withdraw_penalty_pct": 60,
-        "description": "Depósito a prazo de 180 dias em Kz. Juros pagos no vencimento.",
-    },
-    {
-        "code": "DP_AOA_365",
-        "name": "DP BFA 1 Ano",
-        "currency": "AOA",
-        "term_days": 365,
-        "annual_rate_pct": 17.5,
-        "min_amount": 1_000_000,
-        "early_withdraw_penalty_pct": 70,
-        "description": "Depósito a prazo de 1 ano em Kz. A melhor remuneração em Kz. Juros podem ser pagos trimestralmente ou no vencimento.",
-    },
-    {
-        "code": "DP_USD_180",
-        "name": "DP BFA USD 180 dias",
-        "currency": "USD",
-        "term_days": 180,
-        "annual_rate_pct": 2.5,
-        "min_amount": 5_000,
-        "early_withdraw_penalty_pct": 50,
-        "description": "Depósito a prazo em USD. Taxa menor mas protege contra desvalorização do Kz.",
-    },
-    {
-        "code": "DP_USD_365",
-        "name": "DP BFA USD 1 Ano",
-        "currency": "USD",
-        "term_days": 365,
-        "annual_rate_pct": 3.2,
-        "min_amount": 10_000,
-        "early_withdraw_penalty_pct": 60,
-        "description": "Depósito a prazo em USD a 1 ano. Clientes Private Banking têm taxas preferenciais.",
-    },
-]
-
-
-# ------------------------------------------------------- CRÉDITO
-
-CREDIT_PRODUCTS = [
-    {
-        "code": "CRED_PESSOAL",
-        "name": "Crédito Pessoal BFA",
-        "purpose": "Qualquer fim (viagem, estudos, equipamento)",
-        "min_amount": 200_000,
-        "max_amount": 15_000_000,
-        "min_term_months": 6,
-        "max_term_months": 48,
-        "annual_rate_pct": 28.5,
-        "taeg_pct": 32.1,          # TAEG inclui comissões e impostos
-        "opening_fee_pct": 1.5,
-        "requirements": ["Vínculo laboral há 12+ meses", "Recibo de vencimento 3 últimos meses", "Taxa esforço < 35%"],
-    },
-    {
-        "code": "CRED_AUTO",
-        "name": "Crédito Automóvel BFA",
-        "purpose": "Aquisição de viatura nova ou usada (≤5 anos)",
-        "min_amount": 3_000_000,
-        "max_amount": 50_000_000,
-        "min_term_months": 24,
-        "max_term_months": 72,
-        "annual_rate_pct": 22.0,
-        "taeg_pct": 25.5,
-        "opening_fee_pct": 1.0,
-        "requirements": ["Entrada mínima 20%", "Seguro auto contratado", "Reserva de propriedade a favor do BFA"],
-    },
-    {
-        "code": "CRED_HABITACAO",
-        "name": "Crédito Habitação BFA",
-        "purpose": "Aquisição ou construção de habitação própria",
-        "min_amount": 10_000_000,
-        "max_amount": 500_000_000,
-        "min_term_months": 60,
-        "max_term_months": 300,  # 25 anos
-        "annual_rate_pct": 19.0,
-        "taeg_pct": 21.8,
-        "opening_fee_pct": 0.75,
-        "requirements": ["Entrada mínima 25%", "Hipoteca 1º grau a favor do BFA", "Seguro multirriscos + vida", "Avaliação por perito acreditado"],
-    },
-    {
-        "code": "CRED_CONSUMO",
-        "name": "Crédito ao Consumo (POS)",
-        "purpose": "Compras em comerciantes aderentes (electrodomésticos, mobiliário)",
-        "min_amount": 50_000,
-        "max_amount": 3_000_000,
-        "min_term_months": 3,
-        "max_term_months": 24,
-        "annual_rate_pct": 32.0,
-        "taeg_pct": 36.0,
-        "opening_fee_pct": 2.0,
-        "requirements": ["Aprovação no acto da compra", "Entrada mínima 10%"],
-    },
-    {
-        "code": "CRED_EMPRESAS_TESOURARIA",
-        "name": "Crédito Tesouraria Empresas",
-        "purpose": "Financiamento de circulação a curto prazo",
-        "min_amount": 5_000_000,
-        "max_amount": 500_000_000,
-        "min_term_months": 1,
-        "max_term_months": 12,
-        "annual_rate_pct": 24.5,
-        "taeg_pct": 27.0,
-        "opening_fee_pct": 1.0,
-        "requirements": ["Empresa activa há 2+ anos", "Balanços certificados últimos 2 anos", "Garantia (penhor, aval ou hipoteca)"],
-    },
-]
-
-
-# ------------------------------------------------------- TÍTULOS / INVESTIMENTO
-
-SECURITIES_PRODUCTS = [
-    {
-        "code": "BT_91",
-        "name": "Bilhetes do Tesouro 91 dias",
-        "issuer": "República de Angola (Tesouro)",
-        "currency": "AOA",
-        "term_days": 91,
-        "indicative_yield_pct": 16.0,
-        "min_amount": 500_000,
-        "risk": "Soberano Angola",
-        "description": "Título de curto prazo emitido pelo Tesouro. Desconto na emissão, valor nominal no vencimento. Isento de IAC.",
-    },
-    {
-        "code": "BT_182",
-        "name": "Bilhetes do Tesouro 182 dias",
-        "issuer": "República de Angola (Tesouro)",
-        "currency": "AOA",
-        "term_days": 182,
-        "indicative_yield_pct": 17.5,
-        "min_amount": 500_000,
-        "risk": "Soberano Angola",
-        "description": "Título de curto prazo 6 meses. Mais atractivo que DP BFA de prazo equivalente.",
-    },
-    {
-        "code": "OT_AOA_2Y",
-        "name": "Obrigações do Tesouro 2 anos (AOA)",
-        "issuer": "República de Angola (Tesouro)",
-        "currency": "AOA",
-        "term_days": 730,
-        "indicative_yield_pct": 19.5,
-        "min_amount": 1_000_000,
-        "coupon_frequency": "semestral",
-        "risk": "Soberano Angola",
-        "description": "Obrigações do Tesouro em Kz a 2 anos. Cupões semestrais. Isento de IAC para pessoas singulares.",
-    },
-    {
-        "code": "OT_USD_3Y",
-        "name": "Obrigações do Tesouro 3 anos (USD)",
-        "issuer": "República de Angola (Tesouro)",
-        "currency": "USD",
-        "term_days": 1095,
-        "indicative_yield_pct": 7.5,
-        "min_amount": 10_000,
-        "coupon_frequency": "semestral",
-        "risk": "Soberano Angola",
-        "description": "Obrigações do Tesouro em USD a 3 anos. Protecção cambial + rentabilidade em moeda forte.",
-    },
-    {
-        "code": "UP_BFA_FUNDOS",
-        "name": "Unidades de Participação — Fundos BFA",
-        "issuer": "BFA Gestão de Activos",
-        "currency": "AOA",
-        "term_days": None,
-        "indicative_yield_pct": 14.0,
-        "min_amount": 100_000,
-        "risk": "Médio (diversificado)",
-        "description": "Fundos mobiliários geridos pelo BFA, com exposição a DP, OT e mercado monetário. Resgate T+2.",
-    },
+__all__ = [
+    "TAXA_BNA_PCT", "INFLACAO_ANUAL_PCT",
+    "SAVINGS_PRODUCTS", "TERM_DEPOSIT_PRODUCTS",
+    "CREDIT_PRODUCTS", "SECURITIES_PRODUCTS",
+    "simulate_savings_growth", "simulate_term_deposit",
+    "simulate_loan", "amortization_schedule", "credit_eligibility",
+    "simulate_bond_investment",
+    "explain_product", "recommend_product", "compare_products",
 ]
 
 
@@ -308,7 +103,7 @@ def simulate_term_deposit(amount: float, product_code: str,
     rate = product["annual_rate_pct"] / 100
     days = product["term_days"]
     gross_interest = amount * rate * (days / 365)
-    iac_pct = 10 if product["currency"] == "AOA" else 0  # IAC 10% em AOA para particulares, isento USD
+    iac_pct = IAC_PCT_AOA if product["currency"] == "AOA" else IAC_PCT_USD
     iac = gross_interest * iac_pct / 100
     net_interest = gross_interest - iac
     out = {
@@ -420,7 +215,6 @@ def credit_eligibility(monthly_income: float, existing_monthly_debts: float,
         raise ValueError(f"Crédito {product_code} não encontrado.")
     if requested_amount < product["min_amount"] or requested_amount > product["max_amount"]:
         raise ValueError(f"requested_amount tem de estar entre {product['min_amount']:,.0f} e {product['max_amount']:,.0f} Kz para {product['name']}.")
-    MAX_EFFORT_PCT = 35
     max_debt_capacity = monthly_income * MAX_EFFORT_PCT / 100
     available_capacity = max_debt_capacity - existing_monthly_debts
     rate = product["annual_rate_pct"] / 100 / 12

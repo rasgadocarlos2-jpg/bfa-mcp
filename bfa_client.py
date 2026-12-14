@@ -78,29 +78,8 @@ _MOCK_CARDS = [
     {"id": "c_demo_003", "type": "[DEMO] VISA Gold",            "number_masked": "**** **** **** 0002", "limit_daily": 2_000_000, "limit_monthly": 15_000_000, "status": "blocked", "expiry": "12/2099"},
 ]
 
-# Câmbios indicativos BFA (valores didácticos, não reais)
-_MOCK_FX = {
-    "USD_AOA": {"buy": 918.50, "sell": 942.75, "mid": 930.63},
-    "EUR_AOA": {"buy": 985.20, "sell": 1_012.80, "mid": 999.00},
-    "ZAR_AOA": {"buy":  52.40, "sell":   55.10, "mid":   53.75},
-    "GBP_AOA": {"buy": 1_155.00, "sell": 1_192.00, "mid": 1_173.50},
-}
-
-# Preçário v71 (29-05-2026) - amostra de comissões públicas
-_MOCK_FEES = {
-    "transfer_internal_bfa":       {"fee_kz": 0,      "desc": "Transferência entre contas BFA"},
-    "transfer_external_aoa":       {"fee_kz": 1_500,  "desc": "Transferência para outro banco em Kz"},
-    "transfer_kwik":               {"fee_kz": 500,    "desc": "Transferência KWiK instantânea"},
-    "transfer_international_usd":  {"fee_kz": 15_000, "desc": "Transferência internacional em USD (SWIFT)"},
-    "withdraw_atm_bfa":            {"fee_kz": 0,      "desc": "Levantamento em ATM BFA"},
-    "withdraw_atm_other":          {"fee_kz": 250,    "desc": "Levantamento em ATM de outro banco"},
-    "withdraw_cardless":           {"fee_kz": 200,    "desc": "Levantamento sem cartão (pela App)"},
-    "card_issue_visa_classic":     {"fee_kz": 3_500,  "desc": "Emissão cartão VISA Classic"},
-    "card_issue_visa_gold":        {"fee_kz": 12_000, "desc": "Emissão cartão VISA Gold"},
-    "account_open_digital":        {"fee_kz": 0,      "desc": "Abertura de conta digital pela App"},
-    "statement_monthly_paper":     {"fee_kz": 1_000,  "desc": "Extracto mensal em papel"},
-    "statement_monthly_digital":   {"fee_kz": 0,      "desc": "Extracto mensal digital (BFA Net)"},
-}
+# Câmbios e comissões carregados de config/tariff_v71.json (ver tariff.py).
+from tariff import FEES as _MOCK_FEES, FX_RATES as _MOCK_FX  # noqa: E402
 
 # 194 balcões nacionais - amostra representativa
 _MOCK_BRANCHES = [
