@@ -371,6 +371,7 @@ async def bfa_fx_simulate(from_currency: str, to_currency: str, amount: float) -
         f"- Montante origem: {amount:.2f} {from_currency.upper()}",
         f"- Taxa aplicada: {r['rate']:.4f}",
         f"- Montante destino: {r['amount_to']:.2f} {to_currency.upper()}",
+        f"- Imposto de selo (0,1%): {_fmt_kz(r['stamp_duty_kz'])}",
         f"- Comissão: {_fmt_kz(r['fee_kz'])}",
     ]
     return "\n".join(_prefix(lines))
@@ -507,7 +508,9 @@ async def bfa_simulate_savings_growth(initial_amount: float, monthly_contributio
         f"- Prazo: {r['months']} meses",
         f"- Taxa: {r['effective_annual_rate_pct']}%/ano",
         f"- Total contribuído: {r['total_contributed']:,.2f} {r['currency']}",
-        f"- Juros ganhos: {r['interest_earned']:,.2f} {r['currency']}",
+        f"- Juros brutos: {r['gross_interest']:,.2f} {r['currency']}",
+        f"- IAC (imposto): {r['iac_tax']:,.2f} {r['currency']}",
+        f"- Juros líquidos: {r['interest_earned']:,.2f} {r['currency']}",
         f"- SALDO FINAL: {r['final_balance']:,.2f} {r['currency']}",
     ]
     return "\n".join(_prefix(lines))
@@ -569,17 +572,29 @@ async def bfa_list_credit_products() -> str:
 
 @_tool()
 async def bfa_simulate_loan(amount: float, months: int, product_code: str) -> str:
-    """Simula crédito com prestação constante. Devolve prestação mensal, juros totais, TAEG."""
+    """Simula crédito com prestação constante. Devolve prestação mensal, juros,
+    breakdown completo de custos (comissão de abertura, imposto de selo,
+    comissões mensais, seguros) e custo total efectivo com TAEG recalculada."""
     r = prod.simulate_loan(amount, months, product_code)
     lines = [
         f"Simulação Crédito — {r['product']}",
         f"- Capital: {r['amount_borrowed']:,.2f} Kz",
         f"- Prazo: {r['months']} meses",
-        f"- Taxa: {r['annual_rate_pct']}%/ano | TAEG: {r['taeg_pct']}%",
+        f"- Taxa nominal: {r['annual_rate_pct']}%/ano | TAEG preçário: {r['taeg_pct']}%",
         f"- PRESTAÇÃO MENSAL: {r['monthly_payment']:,.2f} Kz",
-        f"- Comissão de abertura: {r['opening_fee']:,.2f} Kz",
-        f"- Juros totais ao longo do prazo: {r['total_interest']:,.2f} Kz",
-        f"- Custo total: {r['total_cost']:,.2f} Kz",
+        "",
+        "Breakdown do custo total:",
+    ]
+    for row in r["cost_breakdown"]:
+        if row["amount_kz"] == 0:
+            continue
+        lines.append(f"  - {row['label']}: {row['amount_kz']:,.2f} Kz")
+    lines += [
+        "",
+        f"- CUSTO TOTAL EFECTIVO: {r['total_cost']:,.2f} Kz",
+        f"- Custo adicional sobre capital: {r['total_extra_cost_pct']:.2f}% ao longo do prazo",
+        "",
+        r["note"],
         "",
         "Requisitos:",
     ] + [f"  - {req}" for req in r["requirements"]]

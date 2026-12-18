@@ -164,17 +164,56 @@ async def fx_rates(pair: str | None = None) -> dict[str, Any]:
 
 
 async def fx_simulate(from_currency: str, to_currency: str, amount: float) -> dict[str, Any]:
-    if CLIENT_MODE == "mock":
-        pair = f"{from_currency.upper()}_{to_currency.upper()}"
-        if pair in _MOCK_FX:
-            rate = _MOCK_FX[pair]["sell"]
-            return {"pair": pair, "rate": rate, "amount_from": amount, "amount_to": amount * rate, "fee_kz": 0}
-        rev = f"{to_currency.upper()}_{from_currency.upper()}"
-        if rev in _MOCK_FX:
-            rate = _MOCK_FX[rev]["buy"]
-            return {"pair": rev, "rate": 1 / rate, "amount_from": amount, "amount_to": amount / rate, "fee_kz": 0}
-        raise ValueError(f"Par cambial {pair} não disponível no BFA.")
-    raise NotImplementedError("BFA_MODE=official requer autorização oficial BFA.")
+    """Simula conversão cambial usando a lógica correcta do balcão:
+
+    - Cliente **vende** divisa estrangeira ao banco → usa a cotação de COMPRA
+      (buy). Ex: USD→AOA entrega USD e recebe Kz ao rate buy.
+    - Cliente **compra** divisa estrangeira ao banco → usa a cotação de VENDA
+      (sell). Ex: AOA→USD entrega Kz e recebe USD ao rate sell.
+
+    Inclui estimativa de imposto de selo sobre operações cambiais (Verba 22 da
+    Tabela do IS — valor em `macro.fx_stamp_duty_pct` do preçário).
+    """
+    if CLIENT_MODE != "mock":
+        raise NotImplementedError("BFA_MODE=official requer autorização oficial BFA.")
+    from_cur = from_currency.upper()
+    to_cur = to_currency.upper()
+    if from_cur == to_cur:
+        raise ValueError("Divisas de origem e destino não podem ser iguais.")
+    if amount <= 0:
+        raise ValueError("Montante tem de ser > 0.")
+
+    # Par directo: FROM → TO. Se FROM é a divisa estrangeira e TO é AOA,
+    # o cliente está a VENDER divisa ao banco → banco paga à cotação BUY.
+    direct = f"{from_cur}_{to_cur}"
+    inverse = f"{to_cur}_{from_cur}"
+    from tariff import FX_STAMP_DUTY_PCT  # import local evita ciclo
+    if direct in _MOCK_FX:
+        # Cliente vende FROM (divisa) e recebe TO (AOA). Banco compra: usa BUY.
+        rate = _MOCK_FX[direct]["buy"]
+        amount_to = amount * rate
+        pair_shown = direct
+    elif inverse in _MOCK_FX:
+        # Cliente compra TO (divisa) com FROM (AOA). Banco vende: usa SELL.
+        rate_sell = _MOCK_FX[inverse]["sell"]
+        amount_to = amount / rate_sell
+        rate = 1 / rate_sell
+        pair_shown = inverse
+    else:
+        raise ValueError(f"Par cambial {direct} não disponível no BFA.")
+
+    # Imposto de selo cambial em AOA. Determina o montante em AOA da operação
+    # para aplicar a % (lado AOA da operação).
+    aoa_amount = amount if from_cur == "AOA" else amount_to if to_cur == "AOA" else 0
+    stamp_duty_kz = round(aoa_amount * FX_STAMP_DUTY_PCT / 100, 2)
+    return {
+        "pair": pair_shown,
+        "rate": rate,
+        "amount_from": amount,
+        "amount_to": round(amount_to, 2),
+        "stamp_duty_kz": stamp_duty_kz,
+        "fee_kz": 0,
+    }
 
 
 async def list_fees(category: str | None = None) -> dict[str, Any]:

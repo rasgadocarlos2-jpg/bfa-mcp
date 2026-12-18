@@ -44,7 +44,8 @@ def _validate(data: dict[str, Any]) -> None:
     if missing:
         raise ValueError(f"Preçário inválido: faltam chaves {sorted(missing)}.")
     required_macro = {"taxa_bna_pct", "inflacao_anual_pct", "iac_pct_aoa",
-                      "iac_pct_usd", "max_effort_pct"}
+                      "iac_pct_usd", "max_effort_pct", "iac_pct_savings_aoa",
+                      "fx_stamp_duty_pct"}
     missing_macro = required_macro - set(data["macro"])
     if missing_macro:
         raise ValueError(f"Preçário inválido: faltam chaves macro {sorted(missing_macro)}.")
@@ -66,6 +67,8 @@ TAXA_BNA_PCT: float = float(_macro["taxa_bna_pct"])
 INFLACAO_ANUAL_PCT: float = float(_macro["inflacao_anual_pct"])
 IAC_PCT_AOA: int = int(_macro["iac_pct_aoa"])
 IAC_PCT_USD: int = int(_macro["iac_pct_usd"])
+IAC_PCT_SAVINGS_AOA: int = int(_macro["iac_pct_savings_aoa"])
+FX_STAMP_DUTY_PCT: float = float(_macro["fx_stamp_duty_pct"])
 MAX_EFFORT_PCT: int = int(_macro["max_effort_pct"])
 
 FEES: dict[str, dict[str, Any]] = dict(_TARIFF["fees"])

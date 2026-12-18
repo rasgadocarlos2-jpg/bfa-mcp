@@ -11,6 +11,8 @@
     "inflacao_anual_pct": 22.0,
     "iac_pct_aoa": 10,
     "iac_pct_usd": 0,
+    "iac_pct_savings_aoa": 10,
+    "fx_stamp_duty_pct": 0.1,
     "max_effort_pct": 35
   },
 
@@ -131,6 +133,11 @@
       "annual_rate_pct": 28.5,
       "taeg_pct": 32.1,
       "opening_fee_pct": 1.5,
+      "stamp_duty_pct_utilization": 0.3,
+      "stamp_duty_pct_on_interest": 0.2,
+      "monthly_processing_fee_kz": 500,
+      "life_insurance_annual_pct": 0,
+      "property_insurance_annual_pct": 0,
       "requirements": ["Vínculo laboral há 12+ meses", "Recibo de vencimento 3 últimos meses", "Taxa esforço < 35%"]
     },
     {
@@ -144,6 +151,11 @@
       "annual_rate_pct": 22.0,
       "taeg_pct": 25.5,
       "opening_fee_pct": 1.0,
+      "stamp_duty_pct_utilization": 0.3,
+      "stamp_duty_pct_on_interest": 0.2,
+      "monthly_processing_fee_kz": 750,
+      "life_insurance_annual_pct": 0.20,
+      "property_insurance_annual_pct": 0,
       "requirements": ["Entrada mínima 20%", "Seguro auto contratado", "Reserva de propriedade a favor do BFA"]
     },
     {
@@ -157,6 +169,11 @@
       "annual_rate_pct": 19.0,
       "taeg_pct": 21.8,
       "opening_fee_pct": 0.75,
+      "stamp_duty_pct_utilization": 0.5,
+      "stamp_duty_pct_on_interest": 0.2,
+      "monthly_processing_fee_kz": 1000,
+      "life_insurance_annual_pct": 0.30,
+      "property_insurance_annual_pct": 0.10,
       "requirements": ["Entrada mínima 25%", "Hipoteca 1º grau a favor do BFA", "Seguro multirriscos + vida", "Avaliação por perito acreditado"]
     },
     {
@@ -170,6 +187,11 @@
       "annual_rate_pct": 32.0,
       "taeg_pct": 36.0,
       "opening_fee_pct": 2.0,
+      "stamp_duty_pct_utilization": 0.3,
+      "stamp_duty_pct_on_interest": 0.2,
+      "monthly_processing_fee_kz": 300,
+      "life_insurance_annual_pct": 0,
+      "property_insurance_annual_pct": 0,
       "requirements": ["Aprovação no acto da compra", "Entrada mínima 10%"]
     },
     {
@@ -183,6 +205,11 @@
       "annual_rate_pct": 24.5,
       "taeg_pct": 27.0,
       "opening_fee_pct": 1.0,
+      "stamp_duty_pct_utilization": 0.1,
+      "stamp_duty_pct_on_interest": 0.2,
+      "monthly_processing_fee_kz": 1500,
+      "life_insurance_annual_pct": 0,
+      "property_insurance_annual_pct": 0,
       "requirements": ["Empresa activa há 2+ anos", "Balanços certificados últimos 2 anos", "Garantia (penhor, aval ou hipoteca)"]
     }
   ],

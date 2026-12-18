@@ -27,6 +27,64 @@ class TestSimulateLoan:
         # Juros totais positivos
         assert r["total_interest"] > 0
 
+    def test_no_rounding_drift_between_payment_and_interest(self):
+        """Juros totais exibidos == prestação_arredondada * meses - capital (coerência UI)."""
+        r = simulate_loan(30_000_000, 240, "CRED_HABITACAO")
+        expected_interest = round(r["monthly_payment"] * r["months"] - r["amount_borrowed"], 2)
+        assert r["total_interest"] == expected_interest, (
+            f"Drift: total_interest={r['total_interest']}, esperado={expected_interest}"
+        )
+
+    def test_total_cost_includes_all_rubrics(self):
+        """Custo total efectivo = capital + juros + comissão + imposto selo + seguros + comissões mensais."""
+        r = simulate_loan(30_000_000, 240, "CRED_HABITACAO")
+        expected_total = round(
+            r["amount_borrowed"]
+            + r["total_interest"]
+            + r["opening_fee"]
+            + r["stamp_duty_utilization"]
+            + r["stamp_duty_on_interest"]
+            + r["processing_fees_total"]
+            + r["life_insurance_total"]
+            + r["property_insurance_total"],
+            2,
+        )
+        assert r["total_cost"] == expected_total
+
+    def test_habitacao_includes_both_insurances(self):
+        """Crédito habitação deve ter seguro de vida E multirriscos > 0."""
+        r = simulate_loan(30_000_000, 240, "CRED_HABITACAO")
+        assert r["life_insurance_total"] > 0
+        assert r["property_insurance_total"] > 0
+
+    def test_pessoal_no_insurance(self):
+        """Crédito pessoal não tem seguros obrigatórios associados."""
+        r = simulate_loan(1_000_000, 24, "CRED_PESSOAL")
+        assert r["life_insurance_total"] == 0
+        assert r["property_insurance_total"] == 0
+
+    def test_auto_has_life_insurance_no_property(self):
+        r = simulate_loan(5_000_000, 48, "CRED_AUTO")
+        assert r["life_insurance_total"] > 0
+        assert r["property_insurance_total"] == 0
+
+    def test_stamp_duty_scales_with_amount(self):
+        r_small = simulate_loan(10_000_000, 240, "CRED_HABITACAO")
+        r_big = simulate_loan(100_000_000, 240, "CRED_HABITACAO")
+        assert r_big["stamp_duty_utilization"] > r_small["stamp_duty_utilization"]
+
+    def test_total_extra_cost_pct_positive(self):
+        """Custo adicional total (% sobre capital) é positivo e coerente."""
+        r = simulate_loan(30_000_000, 240, "CRED_HABITACAO")
+        expected_pct = (r["total_cost"] - r["amount_borrowed"]) / r["amount_borrowed"] * 100
+        assert abs(r["total_extra_cost_pct"] - round(expected_pct, 2)) < 0.01
+        assert r["total_extra_cost_pct"] > 0
+
+    def test_breakdown_sums_to_total_cost_plus_extras(self):
+        r = simulate_loan(5_000_000, 36, "CRED_AUTO")
+        total_from_breakdown = round(sum(row["amount_kz"] for row in r["cost_breakdown"]), 2)
+        assert total_from_breakdown == r["total_cost"]
+
     def test_rejects_below_min_amount(self):
         with pytest.raises(ValueError):
             simulate_loan(100_000, 12, "CRED_PESSOAL")
@@ -81,6 +139,23 @@ class TestSavingsGrowth:
         r = simulate_savings_growth(100_000, 10_000, 24, "POUP_AOA_CLASSICA")
         assert r["final_balance"] > r["total_contributed"]
         assert r["interest_earned"] > 0
+
+    def test_iac_applied_to_aoa_savings(self):
+        """Poupança AOA aplica IAC 10% sobre juros brutos."""
+        r = simulate_savings_growth(1_000_000, 0, 12, "POUP_AOA_CLASSICA")
+        assert r["gross_interest"] > 0
+        assert r["iac_tax"] == round(r["gross_interest"] * 0.10, 2)
+        assert r["interest_earned"] == round(r["gross_interest"] - r["iac_tax"], 2)
+
+    def test_usd_savings_no_iac(self):
+        """Poupança em USD não aplica IAC."""
+        r = simulate_savings_growth(5_000, 0, 24, "POUP_USD")
+        assert r["iac_tax"] == 0
+        assert r["interest_earned"] == r["gross_interest"]
+
+    def test_final_balance_equals_contrib_plus_net_interest(self):
+        r = simulate_savings_growth(500_000, 50_000, 12, "POUP_AOA_CLASSICA")
+        assert r["final_balance"] == round(r["total_contributed"] + r["interest_earned"], 2)
 
     def test_zero_months_rejected(self):
         with pytest.raises(ValueError):

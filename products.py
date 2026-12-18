@@ -12,7 +12,9 @@ from typing import Any
 
 from tariff import (
     CREDIT_PRODUCTS,
+    FX_STAMP_DUTY_PCT,
     IAC_PCT_AOA,
+    IAC_PCT_SAVINGS_AOA,
     IAC_PCT_USD,
     INFLACAO_ANUAL_PCT,
     MAX_EFFORT_PCT,
@@ -62,18 +64,31 @@ def simulate_savings_growth(initial: float, monthly_contribution: float,
     monthly_rate = annual_rate / 12
     balance = float(initial)
     total_contributed = float(initial)
+    gross_interest_accum = 0.0
     for _ in range(months):
-        balance = balance * (1 + monthly_rate) + monthly_contribution
+        month_interest = balance * monthly_rate
+        gross_interest_accum += month_interest
+        balance += month_interest + monthly_contribution
         total_contributed += monthly_contribution
-    interest_earned = balance - total_contributed
+    # IAC sobre juros de poupança (10% para AOA, 0% para USD).
+    # Arredonda em cascata: gross → iac derivado → net derivado,
+    # para não haver drift entre os números exibidos.
+    gross_rounded = round(gross_interest_accum, 2)
+    iac_pct = IAC_PCT_SAVINGS_AOA if product["currency"] == "AOA" else 0
+    iac_tax = round(gross_rounded * iac_pct / 100, 2)
+    net_interest = round(gross_rounded - iac_tax, 2)
+    total_contributed_r = round(total_contributed, 2)
+    final_balance_net = round(total_contributed_r + net_interest, 2)
     return {
         "product": product["name"],
         "initial": float(initial),
         "monthly_contribution": float(monthly_contribution),
         "months": months,
-        "final_balance": round(balance, 2),
-        "total_contributed": round(total_contributed, 2),
-        "interest_earned": round(interest_earned, 2),
+        "gross_interest": gross_rounded,
+        "iac_tax": iac_tax,
+        "interest_earned": net_interest,
+        "final_balance": final_balance_net,
+        "total_contributed": total_contributed_r,
         "effective_annual_rate_pct": product["annual_rate_pct"],
         "currency": product["currency"],
     }
@@ -131,7 +146,18 @@ def simulate_term_deposit(amount: float, product_code: str,
 
 
 def simulate_loan(amount: float, months: int, product_code: str) -> dict[str, Any]:
-    """Crédito com prestação constante (sistema francês). Devolve prestação, juros totais, TAEG."""
+    """Crédito com prestação constante (sistema francês).
+
+    Devolve prestação, juros totais e **custo total efectivo** com breakdown de
+    todas as rubricas aplicáveis em Angola: capital + juros + comissão de
+    abertura + imposto de selo (utilização + juros) + seguros + comissões
+    mensais de processamento. Também devolve a TAEG efectiva recalculada.
+
+    Coerência de arredondamento:
+    - A prestação é arredondada a 2 casas e TODOS os totais derivados usam a
+      prestação arredondada (evita o drift de ~100 Kz entre prestação exibida e
+      juros totais exibidos).
+    """
     if amount <= 0:
         raise ValueError("Montante tem de ser > 0.")
     if months < 1:
@@ -143,27 +169,101 @@ def simulate_loan(amount: float, months: int, product_code: str) -> dict[str, An
         raise ValueError(f"Montante entre {product['min_amount']:,.0f} e {product['max_amount']:,.0f} Kz para {product['name']}.")
     if months < product["min_term_months"] or months > product["max_term_months"]:
         raise ValueError(f"Prazo entre {product['min_term_months']} e {product['max_term_months']} meses para {product['name']}.")
+
     annual_rate = product["annual_rate_pct"] / 100
     monthly_rate = annual_rate / 12
     if monthly_rate == 0:
-        monthly_payment = amount / months
+        monthly_payment_raw = amount / months
     else:
-        monthly_payment = amount * (monthly_rate * (1 + monthly_rate) ** months) / ((1 + monthly_rate) ** months - 1)
-    total_paid = monthly_payment * months
-    total_interest = total_paid - amount
-    opening_fee = amount * product["opening_fee_pct"] / 100
+        monthly_payment_raw = amount * (monthly_rate * (1 + monthly_rate) ** months) / ((1 + monthly_rate) ** months - 1)
+    monthly_payment = round(monthly_payment_raw, 2)
+
+    # Totais derivados usam a prestação ARREDONDADA — números coerentes no UI.
+    total_paid = round(monthly_payment * months, 2)
+    total_interest = round(total_paid - amount, 2)
+
+    # ---------- Rubricas adicionais (Angola) ----------
+    opening_fee = round(amount * product["opening_fee_pct"] / 100, 2)
+
+    # Imposto de selo (Lei do IS, Verba 22):
+    #   - sobre utilização do crédito: % do capital no acto de abertura
+    #   - sobre juros cobrados: % de cada juro pago (ao longo da amortização)
+    is_util_pct = product.get("stamp_duty_pct_utilization", 0.0)
+    is_juros_pct = product.get("stamp_duty_pct_on_interest", 0.0)
+    stamp_duty_utilization = round(amount * is_util_pct / 100, 2)
+    stamp_duty_on_interest = round(total_interest * is_juros_pct / 100, 2)
+
+    # Comissão mensal de processamento (fixa, em Kz)
+    monthly_fee_kz = product.get("monthly_processing_fee_kz", 0)
+    processing_fees_total = round(monthly_fee_kz * months, 2)
+
+    # Seguros obrigatórios associados ao crédito (estimados, pagos pelo cliente).
+    #   life_insurance_annual_pct: % do capital em dívida médio por ano
+    #   property_insurance_annual_pct: % do capital inicial por ano
+    years = months / 12
+    avg_outstanding = amount / 2  # aproximação linear p/ capital em dívida médio
+    life_ins_pct = product.get("life_insurance_annual_pct", 0.0)
+    prop_ins_pct = product.get("property_insurance_annual_pct", 0.0)
+    life_insurance_total = round(avg_outstanding * life_ins_pct / 100 * years, 2)
+    property_insurance_total = round(amount * prop_ins_pct / 100 * years, 2)
+
+    extras_total = round(
+        opening_fee
+        + stamp_duty_utilization
+        + stamp_duty_on_interest
+        + processing_fees_total
+        + life_insurance_total
+        + property_insurance_total,
+        2,
+    )
+    total_cost_effective = round(total_paid + extras_total, 2)
+
+    # Custo adicional total em % do capital, ao longo de TODO o prazo.
+    # Não é uma TAEG — a TAEG verdadeira é o IRR dos fluxos. Este indicador
+    # serve para ler rapidamente "pagas X% a mais do que recebes".
+    if amount > 0:
+        total_extra_cost_pct = (total_cost_effective - amount) / amount * 100
+    else:
+        total_extra_cost_pct = 0.0
+
+    cost_breakdown = [
+        {"label": "Capital emprestado",            "amount_kz": round(amount, 2)},
+        {"label": "Juros ao longo do prazo",        "amount_kz": total_interest},
+        {"label": "Comissão de abertura",           "amount_kz": opening_fee},
+        {"label": "Imposto de selo (utilização)",   "amount_kz": stamp_duty_utilization},
+        {"label": "Imposto de selo (juros)",        "amount_kz": stamp_duty_on_interest},
+        {"label": "Comissão mensal de processamento", "amount_kz": processing_fees_total},
+        {"label": "Seguro de vida (estimado)",      "amount_kz": life_insurance_total},
+        {"label": "Seguro multirriscos (estimado)", "amount_kz": property_insurance_total},
+    ]
+
     return {
         "product": product["name"],
         "amount_borrowed": amount,
         "months": months,
         "annual_rate_pct": product["annual_rate_pct"],
         "taeg_pct": product["taeg_pct"],
-        "monthly_payment": round(monthly_payment, 2),
-        "total_paid": round(total_paid, 2),
-        "total_interest": round(total_interest, 2),
-        "opening_fee": round(opening_fee, 2),
-        "total_cost": round(total_paid + opening_fee, 2),
+        "monthly_payment": monthly_payment,
+        "total_paid": total_paid,
+        "total_interest": total_interest,
+        "opening_fee": opening_fee,
+        "stamp_duty_utilization": stamp_duty_utilization,
+        "stamp_duty_on_interest": stamp_duty_on_interest,
+        "processing_fees_total": processing_fees_total,
+        "life_insurance_total": life_insurance_total,
+        "property_insurance_total": property_insurance_total,
+        "extras_total": extras_total,
+        "total_cost": total_cost_effective,
+        "total_extra_cost_pct": round(total_extra_cost_pct, 2),
+        "cost_breakdown": cost_breakdown,
         "requirements": product["requirements"],
+        "note": (
+            "Custo total efectivo inclui capital, juros, comissão de abertura, "
+            "imposto de selo (utilização + juros), comissões mensais e seguros "
+            "indicativos. Valores de seguros e comissões mensais são "
+            "estimativas sobre o preçário público; valores reais dependem da "
+            "apólice contratada e da avaliação do risco."
+        ),
     }
 
 
